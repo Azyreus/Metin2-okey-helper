@@ -584,7 +584,7 @@ const TRD={
 
 const APP_VERSION='1.1.1';
 const LANGS=['cs','en','de','pl','tr'],LNAME={cs:'Čeština',en:'English',de:'Deutsch',pl:'Polski',tr:'Türkçe'},LOC={cs:'cs-CZ',en:'en-GB',de:'de-DE',pl:'pl-PL',tr:'tr-TR'};
-let lang=(()=>{try{const d=JSON.parse(localStorage.getItem('okey1'));if(d&&d.ui&&LANGS.includes(d.ui.lang))return d.ui.lang}catch(e){}const n=(navigator.language||'cs').slice(0,2).toLowerCase();return n==='sk'?'cs':LANGS.includes(n)?n:'en'})();
+let lang=(()=>{try{const q=new URLSearchParams(location.search).get('lang');if(q&&LANGS.includes(q))return q}catch(e){}try{const d=JSON.parse(localStorage.getItem('okey1'));if(d&&d.ui&&LANGS.includes(d.ui.lang))return d.ui.lang}catch(e){}const n=(navigator.language||'cs').slice(0,2).toLowerCase();return n==='sk'?'cs':LANGS.includes(n)?n:'en'})();
 function t(k,...a){let r=k;if(lang!=='cs'){const v=TRD[k];if(v)r=v[LANGS.indexOf(lang)-1]}return String(r).replace(/\{(\d)\}/g,(m,i)=>a[+i])}
 const ORIG=new Map(),ORIGA=[];
 function collectStatic(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode()){const k=n.nodeValue.trim();if(k&&TRD[k])ORIG.set(n,k)}
