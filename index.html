@@ -620,7 +620,7 @@ const $=i=>document.getElementById(i);
 const cur=()=>({st,pts,hist,log,deck,slot,pos,hints,moves,badTries,deck0,daily,advScore,advTrace});
 function dump(){const S={...slots,[mode]:cur()},r=S.real||{};return {st:r.st,pts:r.pts,hist:r.hist,log:r.log,train:S.train||null,mode,games,ui}}
 function applySlot(x){st=x.st;pts=x.pts||0;hist=x.hist||[];log=x.log||[];deck=x.deck||[];slot=x.slot||[];pos=x.pos||[null,null,null,null,null];hints=x.hints||0;moves=x.moves||[];badTries=x.badTries||0;deck0=x.deck0||null;daily=x.daily||null;advScore=x.advScore??null;advTrace=x.advTrace||null;if(advTrace==null)advScore=null}
-function restore(d){if(!d)return false;games=d.games||[];ui={...ui,...(d.ui||{})};if(LANGS.includes(ui.lang))lang=ui.lang;slots={};if(d.st)slots.real={st:d.st,pts:d.pts,hist:d.hist,log:d.log};if(d.train&&d.train.st)slots.train=d.train;mode=d.mode==='train'&&slots.train?'train':'real';if(slots[mode])applySlot(slots[mode]);else fresh();return true}
+function restore(d){if(!d)return false;games=d.games||[];ui={...ui,...(d.ui||{})};if(LANGS.includes(ui.lang)&&!/[?&]lang=/.test(location.search))lang=ui.lang;slots={};if(d.st)slots.real={st:d.st,pts:d.pts,hist:d.hist,log:d.log};if(d.train&&d.train.st)slots.train=d.train;mode=d.mode==='train'&&slots.train?'train':'real';if(slots[mode])applySlot(slots[mode]);else fresh();return true}
 function save(){try{localStorage.setItem('okey1',JSON.stringify(dump()))}catch(e){}}
 function load(){try{return restore(JSON.parse(localStorage.getItem('okey1')))}catch(e){}return false}
 function planFor(S,P,D){const alive=COMBOS.filter(c=>c.cards.every(x=>S[x]<2)).map(c=>({c,m:c.cards.filter(x=>S[x]===0).length}));
