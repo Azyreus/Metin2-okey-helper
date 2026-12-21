@@ -23,6 +23,10 @@ A free helper, trainer and advisor for the **Okey card mini-game** in Metin2.
 
 Open the link above in **Chrome or Edge** and click **Install** in the address bar (or *Settings → Install as app* inside the helper). It then runs in its own window from your desktop / Start menu.
 
+## Support
+
+The helper is and will stay free. If it helped you get a chest, you can [buy me a coffee ☕](https://buymeacoffee.com/azyreus).
+
 ## Privacy
 
 Everything runs in your browser. No account, no server, no tracking – your statistics stay on your device. The helper does **not** read or interact with the game client in any way; you enter everything yourself.

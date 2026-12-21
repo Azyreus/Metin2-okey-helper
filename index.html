@@ -52,6 +52,10 @@ h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.05;font-weight:800}
 .menupop{position:absolute;z-index:15;top:46px;left:0;display:grid;gap:6px;padding:8px;border-radius:14px;background:#163d28;box-shadow:0 10px 30px rgba(0,0,0,.5);min-width:180px}
 .langl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:4px 6px}
 .langl select{min-height:40px;border-radius:10px;border:0;padding:0 8px;font:inherit;font-size:16px;background:#fff;color:#1a1a1a}
+.menupop .coffee{display:flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;background:#ffdd00;color:#1a1a1a;font-size:14px;font-weight:700;text-decoration:none}
+.coffeebar{margin:18px 0 6px}
+.coffeebtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;background:#ffdd00;color:#1a1a1a;font-weight:800;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.coffeebtn:hover{transform:translateY(-1px)}
 .menupop button{justify-content:flex-start;text-align:left}
 .modes .menupop .tog[aria-pressed=true]::after{content:" ✓"}
 .bar{max-width:1000px;margin:0 auto;padding:0 16px}
@@ -61,7 +65,7 @@ h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.05;font-weight:800}
 </style>
 <header>
   <div><h1>Okey pomocník</h1>
-    <div class="modes"><button id="mReal" aria-pressed="true">Pomocník</button><button id="mTrain" aria-pressed="false">Trénink</button><button id="mSubA" class="tog" aria-pressed="false" hidden>S přehledem</button><button id="mSubB" class="tog" aria-pressed="false" hidden>Metin mód</button><button id="mAdv" class="tog" aria-pressed="false" hidden>Bez nápovědy</button><details class="menu"><summary>Nastavení</summary><div class="menupop"><button id="mCompact" class="tog" aria-pressed="false">Kompaktní okno</button><button id="mSound" class="tog" aria-pressed="false">Zvuky</button><button id="mIntro" class="tog" aria-pressed="false">Návod</button><button id="mLayout" class="tog" aria-pressed="false">Upravit rozložení</button><button id="mInstall" class="tog" aria-pressed="false" hidden>Nainstalovat jako aplikaci</button><label class="langl"><span>Jazyk</span> <select id="langSel"></select></label><small id="langNote2" class="why" style="padding:0 6px;max-width:220px;font-size:12px;line-height:1.35">Překlad pořídil autor a nemusí být stoprocentně přesný. Názvy ve hře se můžou lišit.</small></div></details></div>
+    <div class="modes"><button id="mReal" aria-pressed="true">Pomocník</button><button id="mTrain" aria-pressed="false">Trénink</button><button id="mSubA" class="tog" aria-pressed="false" hidden>S přehledem</button><button id="mSubB" class="tog" aria-pressed="false" hidden>Metin mód</button><button id="mAdv" class="tog" aria-pressed="false" hidden>Bez nápovědy</button><details class="menu"><summary>Nastavení</summary><div class="menupop"><button id="mCompact" class="tog" aria-pressed="false">Kompaktní okno</button><button id="mSound" class="tog" aria-pressed="false">Zvuky</button><button id="mIntro" class="tog" aria-pressed="false">Návod</button><a class="tog coffee" href="https://buymeacoffee.com/azyreus" target="_blank" rel="noopener">☕ Podpoř autora</a><button id="mLayout" class="tog" aria-pressed="false">Upravit rozložení</button><button id="mInstall" class="tog" aria-pressed="false" hidden>Nainstalovat jako aplikaci</button><label class="langl"><span>Jazyk</span> <select id="langSel"></select></label><small id="langNote2" class="why" style="padding:0 6px;max-width:220px;font-size:12px;line-height:1.35">Překlad pořídil autor a nemusí být stoprocentně přesný. Názvy ve hře se můžou lišit.</small></div></details></div>
   </div>
   <div class="score"><b id="pts">0</b><small id="chest">bronzová truhla</small></div>
 </header>
@@ -296,6 +300,7 @@ body.noadv .pw[data-p=chest],body.noadv .pw[data-p=value],body.tm .pw[data-p=lef
 <div id="warn" hidden role="alertdialog" aria-live="assertive"><p id="warnTxt"></p><div class="btns"><button class="btn" id="warnYes" style="background:#ff6b6b">Vyhodit stejně</button><button class="btn ghost" id="warnNo">Nechat si ji</button></div></div>
 <p class="tip foot">Body podle oficiální wiki Metin2: stejné číslo ve 3 barvách = (číslo+1)×10, postupka v jedné barvě = (první+4)×10, postupka v různých barvách = první×10. Pomocník jen počítá to, co do něj naklikáš, do hry nijak nezasahuje.</p>
 <p class="tip foot">Neoficiální fanouškovský nástroj, není spojen s Gameforge.</p>
+<p class="foot coffeebar"><a class="coffeebtn" href="https://buymeacoffee.com/azyreus" target="_blank" rel="noopener">☕ <span>Líbí se ti pomocník? Kup mi kafe</span></a></p>
 <p class="tip foot">Okey pomocník <span id="appVer"></span></p>
 <p class="tip foot" id="langNote">Překlad pořídil autor a nemusí být stoprocentně přesný. Názvy ve hře se můžou lišit.</p>
 </main>
@@ -562,6 +567,8 @@ const TRD={
 "Sem vlož zálohu (Ctrl+V)":["Paste the backup here (Ctrl+V)","Sicherung hier einfügen (Strg+V)","Wklej tutaj kopię (Ctrl+V)","Yedeği buraya yapıştır (Ctrl+V)"],
 "b.":["pts","P.","pkt","p."],
 "Překlad pořídil autor a nemusí být stoprocentně přesný. Názvy ve hře se můžou lišit.":["Translation made by the author and may not be 100% accurate. In-game names may differ.","Übersetzung vom Autor, möglicherweise nicht 100% genau. Namen im Spiel können abweichen.","Tłumaczenie wykonał autor i może nie być w 100% dokładne. Nazwy w grze mogą się różnić.","Çeviri yazar tarafından yapıldı ve %100 doğru olmayabilir. Oyundaki adlar farklı olabilir."],
+"☕ Podpoř autora":["☕ Support the author","☕ Autor unterstützen","☕ Wesprzyj autora","☕ Yazarı destekle"],
+"Líbí se ti pomocník? Kup mi kafe":["Like the helper? Buy me a coffee","Gefällt dir der Helfer? Spendier mir einen Kaffee","Podoba ci się pomocnik? Postaw mi kawę","Yardımcıyı beğendin mi? Bana bir kahve ısmarla"],
 "Upravit rozložení":["Edit layout","Layout bearbeiten","Edytuj układ","Düzeni düzenle"],
 "Úprava rozložení: přetáhni panely za ⠿ nebo použij šipky. ⇄ přesune panel do jiného sloupce.":["Editing layout: drag panels by ⠿ or use the arrows. ⇄ moves a panel to another column.","Layout bearbeiten: Ziehe Bereiche an ⠿ oder nutze die Pfeile. ⇄ verschiebt einen Bereich in eine andere Spalte.","Edycja układu: przeciągnij panele za ⠿ lub użyj strzałek. ⇄ przenosi panel do innej kolumny.","Düzen düzenleme: panelleri ⠿ ile sürükle ya da okları kullan. ⇄ paneli başka bir sütuna taşır."],
 "Výchozí rozložení":["Default layout","Standardlayout","Domyślny układ","Varsayılan düzen"],
@@ -582,7 +589,7 @@ const TRD={
 "Neoficiální fanouškovský nástroj, není spojen s Gameforge.":["Unofficial fan tool, not affiliated with Gameforge.","Inoffizielles Fan-Tool, nicht mit Gameforge verbunden.","Nieoficjalne narzędzie fanowskie, niezwiązane z Gameforge.","Resmi olmayan hayran aracı, Gameforge ile bağlantılı değildir."]
 };
 
-const APP_VERSION='1.1.1';
+const APP_VERSION='1.2.0';
 const LANGS=['cs','en','de','pl','tr'],LNAME={cs:'Čeština',en:'English',de:'Deutsch',pl:'Polski',tr:'Türkçe'},LOC={cs:'cs-CZ',en:'en-GB',de:'de-DE',pl:'pl-PL',tr:'tr-TR'};
 let lang=(()=>{try{const q=new URLSearchParams(location.search).get('lang');if(q&&LANGS.includes(q))return q}catch(e){}try{const d=JSON.parse(localStorage.getItem('okey1'));if(d&&d.ui&&LANGS.includes(d.ui.lang))return d.ui.lang}catch(e){}const n=(navigator.language||'cs').slice(0,2).toLowerCase();return n==='sk'?'cs':LANGS.includes(n)?n:'en'})();
 function t(k,...a){let r=k;if(lang!=='cs'){const v=TRD[k];if(v)r=v[LANGS.indexOf(lang)-1]}return String(r).replace(/\{(\d)\}/g,(m,i)=>a[+i])}
