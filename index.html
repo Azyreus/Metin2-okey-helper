@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f5e3b">
+<meta property="og:title" content="Okey Helper for Metin2">
+<meta property="og:description" content="Free helper, trainer and advisor for the Okey card mini-game in Metin2. Chest chances, best moves, training mode and daily challenge.">
+<meta property="og:image" content="https://azyreus.github.io/metin2-okey-helper/icons/icon-512.png">
+<meta property="og:url" content="https://azyreus.github.io/metin2-okey-helper/">
+<meta name="description" content="Free helper, trainer and advisor for the Okey card mini-game in Metin2.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Okey pomocník</title>
+<meta name="claude:search" content="Pomocník pro karetní minihru Okey z Metin2. Hráč si ručně ťuká nebo trénuje s náhodně zamíchaným balíčkem, které z 24 karet (čísla 1–8 ve třech barvách) má na stole a které už vyhodil nebo použil, a stránka spočítá nejlepší kombinaci, body, zbývající šance a poradí, kterou kartu vyhodit, s procentem pravděpodobnosti a šancí na stříbrnou či zlatou truhlu. Zelený karetní stůl s barevnými kartami. Dostupné česky, anglicky, německy, polsky a turecky.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#1f5e3b,#0f2e1d);--felt:light-dark(#2a7a4d,#17432b);--ink:#f3f7f2;--muted:#b9d6c3;--b:#2f6fd6;--r:#d8393a;--y:#e8b520;--acc:#ffd84a;--card:#fffdf6;--used:#111;--ok:#2fbf5f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(1100px 520px at 50% -8%,rgba(255,255,255,.10),transparent 62%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:relative;max-width:1000px;margin:0 auto;padding:20px 16px 8px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.05;font-weight:800}
+.score{text-align:end}
+.score b{display:block;font-size:clamp(36px,8vw,52px);line-height:1;color:var(--acc)}
+.score small{color:var(--muted)}
+.score b{transform-origin:right center}
+.score b.bump{animation:bump .55s ease-out}
+@keyframes bump{35%{transform:scale(1.28);color:#fff}}
+.plus{position:absolute;right:16px;top:6px;font-weight:800;font-size:22px;color:#7dffa8;pointer-events:none;animation:rise 1.1s ease-out forwards}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}20%{opacity:1}to{opacity:0;transform:translateY(-26px)}}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.modes button{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:rgba(0,0,0,.25);color:var(--ink);font-size:14px;font-weight:700}
+.modes button[aria-pressed=true]{background:var(--acc);color:#1a1a1a}
+.modes .tog[aria-pressed=true]{background:#fff;color:#1a1a1a}
+.menu{position:relative}
+.menu>summary{list-style:none;min-height:40px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.25);font-size:14px;font-weight:700;display:flex;align-items:center;cursor:pointer}
+.menu>summary::-webkit-details-marker{display:none}
+.menu>summary::before{content:none!important}
+.menu>summary::after{content:"▾";margin-left:6px;color:var(--acc)}
+.menu[open]>summary{background:rgba(0,0,0,.45)}
+.menupop{position:absolute;z-index:15;top:46px;left:0;display:grid;gap:6px;padding:8px;border-radius:14px;background:#163d28;box-shadow:0 10px 30px rgba(0,0,0,.5);min-width:180px}
+.langl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:4px 6px}
+.langl select{min-height:40px;border-radius:10px;border:0;padding:0 8px;font:inherit;font-size:16px;background:#fff;color:#1a1a1a}
+.menupop button{justify-content:flex-start;text-align:left}
+.modes .menupop .tog[aria-pressed=true]::after{content:" ✓"}
+.bar{max-width:1000px;margin:0 auto;padding:0 16px}
+.track{height:12px;background:rgba(0,0,0,.25);border-radius:6px;position:relative;overflow:hidden}
+.fill{height:100%;background:var(--acc);width:0;transition:width .3s}
+.marks{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px}
+</style>
+<header>
+  <div><h1>Okey pomocník</h1>
+    <div class="modes"><button id="mReal" aria-pressed="true">Pomocník</button><button id="mTrain" aria-pressed="false">Trénink</button><button id="mSubA" class="tog" aria-pressed="false" hidden>S přehledem</button><button id="mSubB" class="tog" aria-pressed="false" hidden>Metin mód</button><button id="mAdv" class="tog" aria-pressed="false" hidden>Bez nápovědy</button><details class="menu"><summary>Nastavení</summary><div class="menupop"><button id="mCompact" class="tog" aria-pressed="false">Kompaktní okno</button><button id="mSound" class="tog" aria-pressed="false">Zvuky</button><button id="mIntro" class="tog" aria-pressed="false">Návod</button><button id="mLayout" class="tog" aria-pressed="false">Upravit rozložení</button><button id="mInstall" class="tog" aria-pressed="false" hidden>Nainstalovat jako aplikaci</button><label class="langl"><span>Jazyk</span> <select id="langSel"></select></label><small id="langNote2" class="why" style="padding:0 6px;max-width:220px;font-size:12px;line-height:1.35">Překlad pořídil autor a nemusí být stoprocentně přesný. Názvy ve hře se můžou lišit.</small></div></details></div>
+  </div>
+  <div class="score"><b id="pts">0</b><small id="chest">bronzová truhla</small></div>
+</header>
+<div class="bar">
+  <div class="track"><div class="fill" id="fill"></div></div>
+  <div class="marks"><span>0</span><span>300 stříbrná</span><span>400 zlatá</span></div>
+</div>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:16px}
+.table{background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.07),transparent 70%),var(--felt);border-radius:18px;padding:14px;box-shadow:inset 0 0 40px rgba(0,0,0,.3),0 0 0 6px rgba(0,0,0,.15);transition:background .3s}
+body.train .table{background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.08),transparent 70%),#1f4f6e}
+.trainbar{display:none;margin:0 0 10px;font-weight:700;color:#bfe3ff}
+body.train .trainbar{display:block}
+.help{margin:0 0 12px;color:var(--muted);font-size:14px}
+.row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.c{aspect-ratio:3/4;min-height:44px;border:0;border-radius:10px;background:linear-gradient(160deg,#fff 0%,#f4eddc 100%);font-weight:800;font-size:clamp(26px,7.5vw,48px);line-height:1;position:relative;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 5px rgba(0,0,0,.09),0 3px 0 rgba(0,0,0,.28);transition:transform .2s cubic-bezier(.3,1.5,.5,1),background .2s,box-shadow .2s,color .2s}
+.c::before{content:"";position:absolute;top:9%;left:11%;width:15%;aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.8}
+.c:hover:not(.disc):not(.done):not(.hand){transform:translateY(-3px)}
+.c.pop{animation:pop .38s ease-out}
+@keyframes pop{0%{scale:.82}60%{scale:1.07}100%{scale:1}}
+.c.b{color:var(--b)}.c.r{color:var(--r)}.c.y{color:var(--y)}
+.c.hand{transform:translateY(-8px);background:linear-gradient(160deg,#ffe680,#ffcf2e);box-shadow:inset 0 0 0 4px rgba(255,255,255,.55),0 0 0 3px #fff,0 8px 18px rgba(0,0,0,.4)}
+.c.hand.b{color:#1846a3}.c.hand.r{color:#b0141a}.c.hand.y{color:#7a4a00}
+.c.disc{background:#141414;color:#6d6d6d;box-shadow:inset 0 0 0 2px #262626}
+.c.disc::after,.c.done::after{position:absolute;right:9%;top:5%;font-size:.34em}
+.c.disc::after{content:"✕";color:#888}.c.done::after{content:"✓";color:#fff}
+.c.done{background:linear-gradient(160deg,#3fd174,#24a24f);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);opacity:.9}
+.c.done.b,.c.done.r,.c.done.y{text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;background:var(--card)}
+.legend .h{background:var(--acc)}.legend .u{background:var(--used);outline:1px solid #666}.legend .g{background:var(--ok)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px;font-size:15px}
+.stats b{color:var(--acc)}
+</style>
+<main>
+<div class="editbar" id="editbar" hidden><span>Úprava rozložení: přetáhni panely za ⠿ nebo použij šipky. ⇄ přesune panel do jiného sloupce.</span><span class="btns"><button class="btn ghost" id="layReset">Výchozí rozložení</button><button class="btn" id="layDone">Hotovo</button></span></div>
+<div class="col" id="colT"></div>
+<div class="cols"><div class="col" id="colL"></div><div class="col" id="colR"></div></div>
+<div class="table" data-panel="table">
+  <p class="trainbar">Trénink: karty se rozdávají samy z náhodně zamíchaného balíčku.</p>
+  <p class="help" id="help">Ťukni na kartu: 1× = na stole (žlutá), 2× = vyhozená (černá), 3× = použitá v kombinaci (zelená), 4× = zpět do balíčku. Pravé tlačítko (na mobilu podržení) = rovnou zelená, další pravé kliknutí ji vrátí do balíčku. Tlačítko Zahrát označí karty zeleně samo.</p>
+  <div id="grid"></div>
+  <div class="legend"><span><i></i>v balíčku</span><span><i class="h"></i>na stole</span><span><i class="u"></i>vyhozená</span><span><i class="g"></i>použitá</span></div>
+  <div id="slotbar">
+    <div id="mtop" class="mtop" aria-label="Karty na stole"></div>
+    <div class="slrow"><div class="slwrap"><div class="sllbl">Kombinace</div><div id="slots" class="slots"></div></div><button id="hintBtn" class="btn ghost hintb">Nápověda<small id="hintN"></small></button><button id="pile" class="pile" aria-label="Balíček, ťukni pro dobrání karty"><span id="pileN">0</span><small>dobrat</small></button></div>
+    <p class="sltip" id="slotTip"></p>
+    <p class="keys"><span id="keysLine"></span> <button class="linkb" id="keysEdit">změnit</button></p>
+    <div id="review" class="review"></div>
+    <div class="btns" id="endBtns" hidden style="margin-top:10px"><button class="btn" id="again">Hrát stejný balíček znovu</button><button class="btn ghost" id="avOpen">Ukázat hru rádce</button></div>
+    <div id="avBox" class="review" hidden><h3>Hra rádce <small id="avStep" class="why"></small></h3>
+      <div class="advrow" id="avRow"></div>
+      <p id="avMsg" style="min-height:3em;margin:10px 0 6px"></p><p class="why" style="margin:0 0 10px">Body rádce před tímto tahem: <b id="avPts" style="color:var(--acc)"></b></p>
+      <div class="btns"><button class="btn ghost" id="avPrev">◀ Předchozí</button><button class="btn" id="avPlay">Přehrát</button><button class="btn ghost" id="avNext">Další ▶</button><button class="btn ghost" id="avClose">Zavřít</button></div>
+      <p class="why" style="margin-top:8px">Rádce dostává karty ze stejného balíčku ve stejném pořadí jako ty. Zelené karty zahrál, červenou vyhodil.</p></div>
+  </div>
+  <div class="stats"><span>Na stole: <b id="nHand">0</b>/5</span><span>V balíčku: <b id="nDeck">24</b></span><span>Vyhozené: <b id="nDisc">0</b></span><span>Použité: <b id="nUsed">0</b></span></div>
+</div>
+
+<style>
+.cols{display:grid;gap:16px;align-items:start}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr)}}
+.col{display:grid;gap:16px;align-content:start}
+.col:empty{display:none}
+#colT:not(:empty){margin-bottom:16px}
+.cols:not(:has(.pw)){display:none}
+.cols:has(> #colL:empty),.cols:has(> #colR:empty){grid-template-columns:minmax(0,1fr)}
+body.editl .cols{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;margin-bottom:16px}
+body.editl .col:empty,body.editl #colT:empty{display:block;min-height:90px;margin-bottom:16px}
+.pw{position:relative}
+.pw>.box,.pw>details.box{margin:0}
+.ptools{display:none;position:absolute;top:8px;right:8px;z-index:5;gap:4px}
+body.editl .ptools{display:flex}
+.ptools button,.ptools .grip{min-width:36px;min-height:36px;border:0;border-radius:8px;background:#fff;color:#1a1a1a;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ptools .grip{cursor:grab}
+body.editl .pw{outline:2px dashed rgba(255,216,74,.6);outline-offset:3px;border-radius:16px}
+body.editl .col,body.editl .hist{outline:2px dashed rgba(255,255,255,.15);outline-offset:6px;border-radius:18px;min-height:80px}
+.pw.dragging{opacity:.4}.drop-before{box-shadow:0 -4px 0 var(--acc)}.drop-after{box-shadow:0 4px 0 var(--acc)}
+.editbar{position:sticky;top:0;z-index:12;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#163d28;border:2px solid var(--acc);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.oddsbig span{font-size:15px;padding:6px 14px}.oddsbig b{font-size:18px}
+#opts li{margin-bottom:4px}
+#chestplan .short{display:none}#chestplan.nopath .short{display:inline}#chestplan.nopath .path{display:none!important}
+.box{background:rgba(0,0,0,.2);border-radius:14px;padding:14px}
+h2{margin:0 0 8px;font-size:19px}
+.best{font-size:22px;font-weight:700;margin:4px 0 10px}
+.best .p{color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--acc);color:#1a1a1a;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);outline:2px solid var(--muted);outline-offset:-2px}
+.btn:disabled{opacity:.4;cursor:default}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}
+li .p{color:var(--acc);font-weight:700;flex:none}
+li .need{color:var(--muted);font-size:13px}
+.k{font-weight:800}.k.b{color:#8fb6ff}.k.r{color:#ff8f8f}.k.y{color:var(--acc)}
+.tip{color:var(--muted);font-size:14px;margin:8px 0 0}
+</style>
+<div class="box" data-panel="play">
+    <h2>Nejlepší kombinace na stole</h2>
+    <div class="best" id="best">Vyber karty, které máš na stole.</div>
+    <div class="btns">
+      <button class="btn" id="play" disabled>Zahrát (připsat body)</button>
+      <button class="btn ghost" id="undo" disabled title="Ctrl+Z">Zpět (Ctrl+Z)</button>
+      <button class="btn ghost" id="reset">Nová hra</button>
+      <button class="btn ghost trn" id="daily">Denní výzva</button>
+    </div>
+    <p class="tip" id="tip"></p>
+</div>
+<div class="box" data-panel="advice">
+    <h2>Co udělat teď</h2>
+    <p class="advoff">Nápověda je skrytá, hraj podle sebe. Vypneš ji tlačítkem Bez nápovědy nahoře.</p>
+    <div class="best" id="advice" style="font-size:18px;line-height:1.4">Vyber karty na stole.</div>
+    <ul id="opts"></ul>
+    <button class="linkb" id="optsMore" hidden></button>
+    <p class="tip advh">Ťukni na tah a označí se v poli. ≈ = s kolika body v průměru skončíš.</p>
+</div>
+<div class="box advh" data-panel="chest">
+    <h2>Šance na truhlu</h2>
+    <div id="odds" class="odds oddsbig"></div>
+    <ul id="chestplan"></ul>
+    <button class="linkb" id="pathMore"></button>
+</div>
+<details class="box" data-d="val" data-panel="value"><summary>Hodnota karet na stole</summary>
+    <ul id="disc"></ul>
+    <p class="tip">% = šance, že ti chybějící karty k nejlepší kombinaci s touto kartou přijdou v dalších tazích (pomocník počítá s 10 tahy, ke konci hry se zbytkem balíčku). Hodnota = body × šance, nižší = méně užitečná karta.</p>
+</details>
+<details class="box" data-d="left" data-panel="left"><summary>Co ještě jde složit</summary>
+    <ul id="left"></ul>
+    <p class="tip">Seřazeno podle bodů. Top 8 kombinací, ve kterých není žádná vyhozená ani použitá karta.</p>
+</details>
+<style>
+.hist{margin-top:16px;align-items:start;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.hist .empty{color:var(--muted);font-size:14px}
+details>summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--acc);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details.box{align-self:start}
+.odds{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.odds span{background:rgba(0,0,0,.25);border-radius:999px;padding:4px 12px;font-size:14px}
+.odds b{color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.tiles div{background:rgba(0,0,0,.22);border-radius:10px;padding:8px 10px}
+.tiles b{display:block;font-size:26px;line-height:1.1;color:var(--acc)}
+.tiles small{color:var(--muted);font-size:13px}
+.dist{display:grid;gap:6px}
+.dist div{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;align-items:center;gap:8px;font-size:14px}
+.dist i{display:block;height:14px;border-radius:7px;background:var(--c);min-width:2px}
+body.compact header,body.compact .bar,body.compact main{max-width:560px}
+body.compact h1{font-size:24px}
+body.compact .help,body.compact .legend,body.compact .foot,body.compact details[data-d=left],body.compact #tip{display:none}
+body.compact .cols{grid-template-columns:minmax(0,1fr)}
+body.compact .c{font-size:clamp(20px,5.5vw,32px)}
+body.compact .row{gap:4px;margin-bottom:5px}
+body.noadv #advice,body.noadv #opts,body.noadv #optsMore,body.noadv [data-panel=chest],body.noadv [data-panel=value],body.noadv .advh,body.noadv #best{display:none}
+.advoff{display:none;color:var(--muted)}body.noadv .advoff{display:block}
+#slotbar{display:none;margin-top:12px}body.train #slotbar{display:block}
+.mtop{display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}body.tm .mtop{display:grid}
+.mtop .c,.slots .c,.slots .ph,.mtop .ph{font-size:clamp(30px,9vw,56px)}
+.ph{aspect-ratio:3/4;border-radius:10px;border:2px dashed rgba(255,255,255,.25)}
+.slrow{display:flex;gap:12px;align-items:flex-end}
+.slwrap{flex:1}
+.sllbl{font-size:13px;color:var(--muted);margin-bottom:4px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:320px;padding:8px;border-radius:14px;background:rgba(0,0,0,.22)}
+.slots.ok{animation:okglow .6s}.slots.bad{animation:shake .45s}
+@keyframes okglow{40%{box-shadow:0 0 0 4px #3fd174,0 0 24px #3fd174}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.hintb{display:none;flex:none;align-self:center;flex-direction:column;justify-content:center;line-height:1.1;padding:6px 12px}.hintb small{font-size:11px;font-weight:500;color:var(--muted)}
+body.noadv .hintb{display:flex}
+.c.sel{outline:4px solid #fff;outline-offset:3px}
+.keys{display:none;font-size:13px;color:var(--muted);margin:6px 0 0}body.tm .keys{display:block}@media(hover:none){body.tm .keys{display:none}}
+.linkb{background:none;border:0;color:var(--acc);text-decoration:underline;font:inherit;padding:0 4px;min-height:32px}
+.kbrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.kbrow button{min-width:110px;min-height:40px;border-radius:8px;border:0;background:rgba(0,0,0,.35);color:var(--ink);font-weight:700}
+.kbrow button.cap{background:var(--acc);color:#1a1a1a}
+.keys kbd{background:rgba(0,0,0,.35);border-radius:4px;padding:1px 6px;font:inherit;color:var(--ink)}
+.c.hl{box-shadow:0 0 0 4px #3fd174,0 0 20px #3fd174!important}.c.hlx{box-shadow:0 0 0 4px #ff6b6b,0 0 20px #ff6b6b!important}
+.pile{border:0;cursor:pointer;flex:none;width:clamp(64px,16vw,96px);aspect-ratio:3/4;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:26px;line-height:1;background:repeating-linear-gradient(45deg,#7a1f2b 0 8px,#651823 8px 16px);box-shadow:inset 0 0 0 4px #e8c66a,3px 3px 0 #3a0d14,6px 6px 0 rgba(0,0,0,.3)}
+.pile:disabled{cursor:default;filter:grayscale(.6) brightness(.7)}
+.pile:not(:disabled):hover{transform:translateY(-3px)}
+.pile.hint{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 4px #ffd84a,3px 3px 0 #3a0d14,0 0 18px #ffd84a}}
+.pile small{font-size:11px;font-weight:500;margin-top:4px}
+.sltip{min-height:1.5em;margin:8px 0 0;font-size:14px;color:var(--muted)}
+.c.insl{opacity:.45;outline:2px dashed #fff;outline-offset:-4px}
+body.tm #grid,body.tm .legend,body.tm .stats,body.tm details[data-d=left],body.tm details[data-d=log]{display:none}
+body.noadv #play,body.noadv #tip{display:none}
+body.noadv .pw[data-p=chest],body.noadv .pw[data-p=value],body.tm .pw[data-p=left],body.tm .pw[data-p=log],body.compact .pw[data-p=left]{display:none}
+.trn{display:none}body.train .trn{display:inline-flex;align-items:center}
+.review:empty{display:none}
+.review[hidden]{display:none}
+.advrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:420px}
+.advrow .c{display:flex;align-items:center;justify-content:center;font-size:clamp(24px,7vw,40px);cursor:default}
+.review{margin-top:12px;background:rgba(0,0,0,.28);border-radius:14px;padding:14px;border-left:4px solid var(--acc)}
+.review h3{margin:0 0 6px;font-size:18px}
+.review .style{font-size:16px;margin:6px 0 10px}
+.review ol{margin:0;padding-left:1.3em}.review li{display:list-item;border:0;padding:6px 0;font-size:15px}
+.review .why{color:var(--muted);font-size:14px}
+.review .good{color:#7dffa8}
+.eg>summary{font-size:15px;min-height:40px;font-weight:500}
+.eg ol{margin:4px 0 8px;padding-left:1.4em}.eg li{display:list-item;border:0;padding:3px 0;font-size:14px}
+.eg .eg{margin-left:8px}
+#intro{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#intro[hidden]{display:none}
+.inbox{background:#1d4a32;border-radius:18px;padding:20px;max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.6);border:2px solid rgba(255,216,74,.5)}
+.inbox h2{font-size:24px}.instep{margin:0 0 4px;color:var(--acc);font-size:13px;font-weight:700}
+.inbox ul{padding-left:1.2em;list-style:disc}.inbox li{display:list-item;border:0;padding:3px 0;font-size:15px}
+.demo{display:flex;gap:6px;margin:8px 0}.demo .c{width:44px;height:58px;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:default;transform:none}
+#warn{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:#2a1212;color:#fff;border:2px solid #ff6b6b;border-radius:14px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:10}
+#warn[hidden]{display:none}
+#warn p{margin:0 0 10px}
+</style>
+<div class="hist" id="colB">
+  <details class="box" data-d="stats" data-panel="stats" open><summary>Statistiky</summary><div id="stats"></div><button class="btn ghost" id="statReset" style="margin-top:12px">Vymazat statistiky</button></details>
+  <details class="box" data-d="log" data-panel="log"><summary>Zahráno v této hře</summary><ul id="log"></ul></details>
+  <details class="box" data-d="games" data-panel="games"><summary>Předchozí hry</summary><ul id="games"></ul></details>
+  <details class="box" data-d="keys" data-panel="keys" id="keysBox"><summary>Klávesové zkratky (Metin mód)</summary>
+    <p class="tip" style="margin-top:0">Klikni na tlačítko u akce a stiskni klávesu, kterou chceš použít. Esc zruší.</p>
+    <div id="kbList"></div>
+    <div class="btns" style="margin-top:10px"><button class="btn ghost" id="kbReset">Výchozí zkratky</button></div>
+  </details>
+  <details class="box" data-d="backup" data-panel="backup"><summary>Záloha dat</summary>
+    <p class="tip" style="margin-top:0">Záloha obsahuje rozehrané hry, statistiky, historii i chyby. Hodí se při přechodu do desktopové aplikace nebo na jiný počítač.</p>
+    <div class="btns"><button class="btn" id="bkCopy">Zkopírovat zálohu</button><button class="btn ghost" id="bkShow">Vložit zálohu</button></div>
+    <div id="bkArea" hidden style="margin-top:10px"><textarea id="bkText" rows="4" style="width:100%;font:14px/1.4 monospace;border-radius:10px;padding:8px;background:rgba(0,0,0,.3);color:var(--ink);border:1px solid rgba(255,255,255,.2)" placeholder="Sem vlož zálohu (Ctrl+V)"></textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="bkLoad">Načíst zálohu</button></div></div>
+    <p class="tip" id="bkMsg"></p>
+  </details>
+</div>
+<div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="inT"><div class="inbox"><p class="instep" id="inStep"></p><h2 id="inT"></h2><div id="inBody"></div><div class="btns" style="margin-top:14px"><button class="btn ghost" id="inPrev">Zpět</button><button class="btn" id="inNext">Další</button></div></div></div>
+<div id="warn" hidden role="alertdialog" aria-live="assertive"><p id="warnTxt"></p><div class="btns"><button class="btn" id="warnYes" style="background:#ff6b6b">Vyhodit stejně</button><button class="btn ghost" id="warnNo">Nechat si ji</button></div></div>
+<p class="tip foot">Body podle oficiální wiki Metin2: stejné číslo ve 3 barvách = (číslo+1)×10, postupka v jedné barvě = (první+4)×10, postupka v různých barvách = první×10. Pomocník jen počítá to, co do něj naklikáš, do hry nijak nezasahuje.</p>
+<p class="tip foot">Neoficiální fanouškovský nástroj, není spojen s Gameforge.</p>
+<p class="tip foot">Okey pomocník <span id="appVer"></span></p>
+<p class="tip foot" id="langNote">Překlad pořídil autor a nemusí být stoprocentně přesný. Názvy ve hře se můžou lišit.</p>
+</main>
+
+<script>
+const TRD={
+"Dobral {0}.":["Drew {0}.","Gezogen: {0}.","Dobrał {0}.","{0} çekti."],
+"Zahrál {0} za <b>{1} b.</b>":["Played {0} for <b>{1} pts</b>","Spielte {0} für <b>{1} P.</b>","Zagrał {0} za <b>{1} pkt</b>","{0} oynadı, <b>{1} p.</b>"],
+"Vyhodil {0}.":["Discarded {0}.","Warf {0} ab.","Odrzucił {0}.","{0} attı."],
+"Konec hry: rádce má <b>{0} b.</b>":["Game over: the advisor has <b>{0} pts</b>","Spielende: der Berater hat <b>{0} P.</b>","Koniec gry: doradca ma <b>{0} pkt</b>","Oyun bitti: danışmanın <b>{0} p.</b> puanı var"],
+"Krok {0} z {1}":["Step {0} of {1}","Schritt {0} von {1}","Krok {0} z {1}","Adım {0}/{1}"],
+"Krok {0} ze {1}":["Step {0} of {1}","Schritt {0} von {1}","Krok {0} z {1}","Adım {0}/{1}"],
+"Přehrát":["Play","Abspielen","Odtwórz","Oynat"],
+"zahrát {0} ({1} b.)":["play {0} ({1} pts)","{0} spielen ({1} P.)","zagrać {0} ({1} pkt)","{0} oynamak ({1} p.)"],
+"vyhodit {0}":["discard {0}","{0} abwerfen","odrzucić {0}","{0} atmak"],
+"dobrat kartu":["draw a card","eine Karte ziehen","dobrać kartę","kart çekmek"],
+"Chyby se začnou počítat od další dohrané tréninkové hry.":["Mistakes are counted from your next finished training game.","Fehler werden ab dem nächsten beendeten Trainingsspiel gezählt.","Błędy będą liczone od następnej ukończonej gry treningowej.","Hatalar bir sonraki bitirdiğin antrenman oyunundan itibaren sayılır."],
+"zlepšuješ se":["you're improving","du wirst besser","robisz postępy","gelişiyorsun"],
+"víc chyb než dřív":["more mistakes than before","mehr Fehler als vorher","więcej błędów niż wcześniej","eskisinden daha fazla hata"],
+"Tah {0}: zvolil jsi {1}, lepší bylo {2} (+{3} b.)":["Move {0}: you chose to {1}, better was to {2} (+{3} pts)","Zug {0}: du wolltest {1}, besser war {2} (+{3} P.)","Ruch {0}: wybrałeś {1}, lepiej było {2} (+{3} pkt)","Hamle {0}: seçimin {1}, daha iyisi {2} (+{3} p.)"],
+"chyb na hru":["mistakes per game","Fehler pro Spiel","błędów na grę","oyun başına hata"],
+"Nejčastější chyba:":["Most common mistake:","Häufigster Fehler:","Najczęstszy błąd:","En sık hata:"],
+"Historie chyb":["Mistake history","Fehlerverlauf","Historia błędów","Hata geçmişi"],
+"Zatím žádná chyba, paráda.":["No mistakes yet, great job.","Noch keine Fehler, super.","Na razie bez błędów, super.","Henüz hiç hata yok, harika."],
+"Výborně, hrál jsi skoro přesně podle rádce.":["Excellent, you played almost exactly like the advisor.","Ausgezeichnet, du hast fast genau wie der Berater gespielt.","Świetnie, grałeś prawie dokładnie jak doradca.","Mükemmel, neredeyse tam danışman gibi oynadın."],
+"Tempo hry máš v pořádku, body ti utíkají hlavně <b>při výběru, kterou kartu vyhodit</b>. Vyhazuj karty, které už nejdou do žádné dobré kombinace.":["Your pace is fine, you lose points mostly <b>when choosing which card to discard</b>. Discard cards that no longer fit any good combination.","Dein Tempo passt, Punkte verlierst du vor allem <b>bei der Wahl, welche Karte du abwirfst</b>. Wirf Karten ab, die in keine gute Kombination mehr passen.","Tempo gry masz w porządku, punkty tracisz głównie <b>przy wyborze karty do odrzucenia</b>. Odrzucaj karty, które nie pasują już do żadnej dobrej kombinacji.","Oyun temposun iyi, puanı çoğunlukla <b>hangi kartı atacağını seçerken</b> kaybediyorsun. Artık iyi bir kombinasyona girmeyen kartları at."],
+"Hraješ spíš <b>pasivně, na jistotu</b>: bereš malé kombinace hned, i když se vyplatilo chvíli počkat na větší.":["You play rather <b>passively, on the safe side</b>: you take small combinations right away even when waiting for a bigger one paid off.","Du spielst eher <b>passiv, auf Nummer sicher</b>: du nimmst kleine Kombinationen sofort, obwohl sich Warten auf größere gelohnt hätte.","Grasz raczej <b>pasywnie, asekuracyjnie</b>: bierzesz małe kombinacje od razu, choć opłacało się poczekać na większe.","Daha çok <b>pasif, garantici</b> oynuyorsun: daha büyüğünü beklemek kârlı olsa bile küçük kombinasyonları hemen alıyorsun."],
+"Hraješ spíš <b>agresivně</b>: držíš karty na velké kombinace, i když byla jistá kombinace na stole lepší volba.":["You play rather <b>aggressively</b>: you hold cards for big combinations even when the sure combination on the table was the better choice.","Du spielst eher <b>aggressiv</b>: du hältst Karten für große Kombinationen, obwohl die sichere Kombination auf dem Tisch besser gewesen wäre.","Grasz raczej <b>agresywnie</b>: trzymasz karty na duże kombinacje, choć pewna kombinacja na stole była lepszym wyborem.","Daha çok <b>agresif</b> oynuyorsun: masadaki garantili kombinasyon daha iyi olsa bile büyük kombinasyonlar için kart tutuyorsun."],
+"Tempo hry máš vyvážené, body ti utíkají hlavně <b>při výběru, kterou kartu vyhodit</b>.":["Your pace is balanced, you lose points mostly <b>when choosing which card to discard</b>.","Dein Tempo ist ausgewogen, Punkte verlierst du vor allem <b>bei der Wahl, welche Karte du abwirfst</b>.","Tempo gry masz zrównoważone, punkty tracisz głównie <b>przy wyborze karty do odrzucenia</b>.","Oyun temposun dengeli, puanı çoğunlukla <b>hangi kartı atacağını seçerken</b> kaybediyorsun."],
+"Hraješ vyváženě, jen pár tahů šlo zahrát lépe.":["You play in a balanced way, only a few moves could have been better.","Du spielst ausgewogen, nur wenige Züge gingen besser.","Grasz w sposób zrównoważony, tylko kilka ruchów można było zagrać lepiej.","Dengeli oynuyorsun, sadece birkaç hamle daha iyi olabilirdi."],
+"Z karet na stole šla složit kombinace za víc bodů, nebo taková, po které ti zbydou lepší karty.":["The cards on the table made a combination worth more points, or one that left you better cards.","Aus den Karten auf dem Tisch ging eine Kombination mit mehr Punkten, oder eine, nach der dir bessere Karten bleiben.","Z kart na stole dało się ułożyć kombinację za więcej punktów albo taką, po której zostają lepsze karty.","Masadaki kartlarla daha çok puanlık ya da sana daha iyi kartlar bırakan bir kombinasyon yapılabilirdi."],
+"Čekáním na chybějící kartu sis v průměru mohl přijít na víc bodů, než kolik dala tahle kombinace.":["Waiting for the missing card would on average have earned more points than this combination gave.","Mit Warten auf die fehlende Karte hättest du im Schnitt mehr Punkte bekommen als mit dieser Kombination.","Czekając na brakującą kartę, średnio zdobyłbyś więcej punktów, niż dała ta kombinacja.","Eksik kartı beklemek ortalamada bu kombinasyondan daha fazla puan getirirdi."],
+"Jistých {0} b. na stole bylo víc, než kolik v průměru vynese čekání na lepší kombinaci.":["The sure {0} pts on the table were worth more than waiting for a better combination brings on average.","Die sicheren {0} P. auf dem Tisch waren mehr wert als das Warten auf eine bessere Kombination im Schnitt bringt.","Pewne {0} pkt na stole były warte więcej niż średnio daje czekanie na lepszą kombinację.","Masadaki garantili {0} p., daha iyi bir kombinasyonu beklemenin ortalama getirisinden fazlaydı."],
+"Na stole bylo volné místo, stačilo dobrat a nic nevyhazovat.":["There was a free spot on the table, you could just draw without discarding.","Auf dem Tisch war ein Platz frei, du hättest einfach ziehen können, ohne abzuwerfen.","Na stole było wolne miejsce, wystarczyło dobrać bez odrzucania.","Masada boş yer vardı, hiçbir şey atmadan çekmen yeterdi."],
+"Vyhozená karta ti ještě mohla pomoct víc než ta doporučená, která do dobrých kombinací skoro nešla.":["The card you discarded could still have helped more than the recommended one, which hardly fit any good combination.","Die abgeworfene Karte hätte dir mehr helfen können als die empfohlene, die kaum in gute Kombinationen passte.","Odrzucona karta mogła jeszcze pomóc bardziej niż polecana, która prawie nie pasowała do dobrych kombinacji.","Attığın kart, iyi kombinasyonlara pek girmeyen önerilen karttan daha faydalı olabilirdi."],
+"Rozbor hry":["Game review","Spielanalyse","Analiza gry","Oyun analizi"],
+"{0} tahů, {1} podle rádce":["{0} moves, {1} as the advisor would","{0} Züge, {1} wie der Berater","{0} ruchów, {1} zgodnie z doradcą","{0} hamle, {1} tanesi danışmanla aynı"],
+", {0}× šlo zahrát lépe (odhadem −{1} b.)":[", {0}× could have been better (about −{1} pts)",", {0}× ging es besser (etwa −{1} P.)",", {0}× można było lepiej (około −{1} pkt)",", {0}× daha iyi oynanabilirdi (yaklaşık −{1} p.)"],
+"Neplatná kombinace ve slotech: {0}×.":["Invalid combination in the slots: {0}×.","Ungültige Kombination in den Slots: {0}×.","Nieprawidłowa kombinacja w slotach: {0}×.","Yuvalarda geçersiz kombinasyon: {0}×."],
+"Nápověda: {0}×.":["Hints: {0}×.","Tipps: {0}×.","Podpowiedzi: {0}×.","İpucu: {0}×."],
+"V tu chvíli jsi to vědět nemusel, ale tyhle tahy stály nejvíc:":["You couldn't have known it at that moment, but these moves cost the most:","Das konntest du in dem Moment nicht wissen, aber diese Züge kosteten am meisten:","W tamtej chwili nie musiałeś tego wiedzieć, ale te ruchy kosztowały najwięcej:","O an bilemezdin ama en pahalıya mal olan hamleler bunlar:"],
+"<b>Tah {0}:</b> zvolil jsi {1}, lepší bylo {2} (+{3} b. v průměru).":["<b>Move {0}:</b> you chose to {1}, better was to {2} (+{3} pts on average).","<b>Zug {0}:</b> du wolltest {1}, besser war {2} (+{3} P. im Schnitt).","<b>Ruch {0}:</b> wybrałeś {1}, lepiej było {2} (+{3} pkt średnio).","<b>Hamle {0}:</b> seçimin {1}, daha iyisi {2} (ortalama +{3} p.)."],
+"Pravé tlačítko na kartě na stole (na mobilu podržení) = přesunout do slotu Kombinace. Levé = vyhodit. Ťuknutím na kartu ve slotu ji vrátíš. Když dáš do slotů 3 karty a je to kombinace, zezelenají a připíšou se body, jinak se vrátí nahoru. Novou kartu si dobereš ťuknutím na balíček.":["Right-click a card on the table (long-press on mobile) = move it to the Combination slots. Left-click = discard. Tap a card in a slot to return it. When 3 cards in the slots form a combination, they turn green and you score; otherwise they go back up. Tap the deck to draw a new card.","Rechtsklick auf eine Karte auf dem Tisch (am Handy lange drücken) = in die Kombinations-Slots legen. Linksklick = abwerfen. Tippe auf eine Karte im Slot, um sie zurückzulegen. Bilden 3 Karten in den Slots eine Kombination, werden sie grün und du bekommst Punkte, sonst gehen sie zurück. Tippe auf den Stapel, um eine Karte zu ziehen.","Prawy przycisk na karcie na stole (na telefonie przytrzymaj) = przenieś do slotów Kombinacja. Lewy = odrzuć. Stuknij kartę w slocie, aby ją cofnąć. Gdy 3 karty w slotach tworzą kombinację, zmieniają kolor na zielony i dostajesz punkty, w przeciwnym razie wracają na górę. Stuknij talię, aby dobrać kartę.","Masadaki karta sağ tık (telefonda basılı tut) = Kombinasyon yuvalarına taşı. Sol tık = at. Yuvadaki karta dokunarak geri alırsın. Yuvalardaki 3 kart bir kombinasyon oluşturursa yeşile döner ve puan alırsın, yoksa yukarı geri döner. Yeni kart çekmek için desteye dokun."],
+"Ťukni na kartu: 1× = na stole (žlutá), 2× = vyhozená (černá), 3× = použitá v kombinaci (zelená), 4× = zpět do balíčku. Pravé tlačítko (na mobilu podržení) = rovnou zelená. Tlačítko Zahrát označí karty zeleně samo.":["Tap a card: 1× = on the table (yellow), 2× = discarded (black), 3× = used in a combination (green), 4× = back to the deck. Right-click (long-press on mobile) = straight to green. The Play button marks cards green by itself.","Tippe auf eine Karte: 1× = auf dem Tisch (gelb), 2× = abgeworfen (schwarz), 3× = in einer Kombination benutzt (grün), 4× = zurück in den Stapel. Rechtsklick (am Handy lange drücken) = direkt grün. Die Schaltfläche Spielen markiert Karten selbst grün.","Stuknij kartę: 1× = na stole (żółta), 2× = odrzucona (czarna), 3× = użyta w kombinacji (zielona), 4× = z powrotem do talii. Prawy przycisk (na telefonie przytrzymaj) = od razu zielona. Przycisk Zagraj sam oznacza karty na zielono.","Karta dokun: 1× = masada (sarı), 2× = atıldı (siyah), 3× = kombinasyonda kullanıldı (yeşil), 4× = desteye geri. Sağ tık (telefonda basılı tut) = doğrudan yeşil. Oyna düğmesi kartları kendisi yeşile çevirir."],
+"Ťukni na kartu: 1× = na stole (žlutá), 2× = vyhozená (černá), 3× = použitá v kombinaci (zelená), 4× = zpět do balíčku. Pravé tlačítko (na mobilu podržení) = rovnou zelená, další pravé kliknutí ji vrátí do balíčku. Tlačítko Zahrát označí karty zeleně samo.":["Tap a card: 1× = on the table (yellow), 2× = discarded (black), 3× = used in a combination (green), 4× = back to the deck. Right-click (long-press on mobile) = straight to green, another right-click returns it to the deck. The Play button marks cards green by itself.","Tippe auf eine Karte: 1× = auf dem Tisch (gelb), 2× = abgeworfen (schwarz), 3× = in einer Kombination benutzt (grün), 4× = zurück in den Stapel. Rechtsklick (am Handy lange drücken) = direkt grün, ein weiterer Rechtsklick legt sie zurück. Die Schaltfläche Spielen markiert Karten selbst grün.","Stuknij kartę: 1× = na stole (żółta), 2× = odrzucona (czarna), 3× = użyta w kombinacji (zielona), 4× = z powrotem do talii. Prawy przycisk (na telefonie przytrzymaj) = od razu zielona, kolejne kliknięcie prawym zwraca ją do talii. Przycisk Zagraj sam oznacza karty na zielono.","Karta dokun: 1× = masada (sarı), 2× = atıldı (siyah), 3× = kombinasyonda kullanıldı (yeşil), 4× = desteye geri. Sağ tık (telefonda basılı tut) = doğrudan yeşil, tekrar sağ tık desteye geri koyar. Oyna düğmesi kartları kendisi yeşile çevirir."],
+"Klávesnice: {0}–{1} vyber kartu, {2} do slotu, {3} vyhodit, {4} dobrat, {5} nápověda, {6} zpět":["Keyboard: {0}–{1} select card, {2} to slot, {3} discard, {4} draw, {5} hint, {6} undo","Tastatur: {0}–{1} Karte wählen, {2} in den Slot, {3} abwerfen, {4} ziehen, {5} Tipp, {6} zurück","Klawiatura: {0}–{1} wybierz kartę, {2} do slotu, {3} odrzuć, {4} dobierz, {5} podpowiedź, {6} cofnij","Klavye: {0}–{1} kart seç, {2} yuvaya, {3} at, {4} çek, {5} ipucu, {6} geri al"],
+"Stiskni klávesu…":["Press a key…","Taste drücken…","Naciśnij klawisz…","Bir tuşa bas…"],
+"zlatá truhla":["gold chest","Goldtruhe","złota skrzynia","altın sandık"],
+"stříbrná truhla":["silver chest","Silbertruhe","srebrna skrzynia","gümüş sandık"],
+"bronzová truhla":["bronze chest","Bronzetruhe","brązowa skrzynia","bronz sandık"],
+"bronzová, do stříbrné chybí {0}":["bronze, {0} short of silver","Bronze, bis Silber fehlen {0}","brązowa, do srebrnej brakuje {0}","bronz, gümüşe {0} kaldı"],
+"Zatím žádná kombinace.":["No combination yet.","Noch keine Kombination.","Na razie brak kombinacji.","Henüz kombinasyon yok."],
+"Vyber karty, které máš na stole.":["Select the cards you have on the table.","Wähle die Karten, die du auf dem Tisch hast.","Wybierz karty, które masz na stole.","Masandaki kartları seç."],
+"Na stole je 5 karet bez kombinace: vyhoď tu, která už nejde do žádné z kombinací vpravo (označ ji jako vyhozenou).":["There are 5 cards on the table and no combination: discard the one that fits none of the combinations on the right (mark it as discarded).","5 Karten auf dem Tisch ohne Kombination: wirf die ab, die in keine Kombination rechts mehr passt (als abgeworfen markieren).","Na stole jest 5 kart bez kombinacji: odrzuć tę, która nie pasuje do żadnej kombinacji po prawej (oznacz ją jako odrzuconą).","Masada kombinasyonsuz 5 kart var: sağdaki kombinasyonların hiçbirine girmeyeni at (atıldı olarak işaretle)."],
+"Tahle kombinace má málo bodů. Pokud máš místo na stole, zkus počkat na lepší.":["This combination is worth few points. If you have room on the table, try waiting for a better one.","Diese Kombination bringt wenig Punkte. Wenn du Platz auf dem Tisch hast, warte auf eine bessere.","Ta kombinacja ma mało punktów. Jeśli masz miejsce na stole, spróbuj poczekać na lepszą.","Bu kombinasyon az puanlı. Masada yerin varsa daha iyisini beklemeyi dene."],
+"míříš na {0} za {1} b. (šance {2} %)":["aiming for {0} worth {1} pts ({2} % chance)","Ziel: {0} für {1} P. (Chance {2} %)","celujesz w {0} za {1} pkt (szansa {2} %)","hedef {0}, {1} p. (şans %{2})"],
+" a {0} za {1} b. ({2} %)":[" and {0} worth {1} pts ({2} %)"," und {0} für {1} P. ({2} %)"," i {0} za {1} pkt ({2} %)"," ve {0}, {1} p. (%{2})"],
+"Zahraj {0} za {1} b.":["Play {0} for {1} pts","Spiele {0} für {1} P.","Zagraj {0} za {1} pkt","{0} oyna, {1} p."],
+", pak {0}":[", then {0}",", danach {0}",", potem {0}",", sonra {0}"],
+"Zatím nehraj, dober karty":["Don't play yet, draw cards","Noch nicht spielen, Karten ziehen","Jeszcze nie graj, dobierz karty","Henüz oynama, kart çek"],
+"Vyhoď {0}":["Discard {0}","Wirf {0} ab","Odrzuć {0}","{0} at"],
+"použito {0}×":["used {0}×","{0}× benutzt","użyto {0}×","{0}× kullanıldı"],
+"<b>Rádce vs. ty:</b> rádce by ze stejného balíčku udělal <b>{0} b.</b>":["<b>Advisor vs. you:</b> the advisor would score <b>{0} pts</b> with the same deck.","<b>Berater vs. du:</b> der Berater hätte mit demselben Stapel <b>{0} P.</b> geholt.","<b>Doradca kontra ty:</b> doradca zdobyłby z tej samej talii <b>{0} pkt</b>.","<b>Danışman ve sen:</b> danışman aynı desteyle <b>{0} p.</b> yapardı."],
+"Porazil jsi ho!":["You beat it!","Du hast ihn geschlagen!","Pokonałeś go!","Onu yendin!"],
+"Remíza s rádcem.":["A draw with the advisor.","Unentschieden mit dem Berater.","Remis z doradcą.","Danışmanla berabere."],
+"Ty máš {0} b., takže {1}.":["You have {0} pts, so {1}.","Du hast {0} P., also {1}.","Ty masz {0} pkt, czyli {1}.","Senin {0} p. var, yani {1}."],
+"skoro stejně":["almost the same","fast gleich","prawie tyle samo","neredeyse aynı"],
+"o {0} b. méně":["{0} pts less","{0} P. weniger","o {0} pkt mniej","{0} p. daha az"],
+"Denní výzva {0}.":["Daily challenge {0}.","Tägliche Herausforderung {0}.","Wyzwanie dnia {0}.","Günlük meydan okuma {0}."],
+"Tvůj rekord: {0} b.":["Your record: {0} pts","Dein Rekord: {0} P.","Twój rekord: {0} pkt","Rekorun: {0} p."],
+"Trénink: náhodně zamíchaný balíček.":["Training: randomly shuffled deck.","Training: zufällig gemischter Stapel.","Trening: losowo potasowana talia.","Antrenman: rastgele karıştırılmış deste."],
+"Trénink: karty se rozdávají samy z náhodně zamíchaného balíčku.":["Training: cards are dealt from a randomly shuffled deck.","Training: Karten werden aus einem zufällig gemischten Stapel gegeben.","Trening: karty są rozdawane z losowo potasowanej talii.","Antrenman: kartlar rastgele karıştırılmış desteden dağıtılır."],
+"<b>Konec hry: {0} b. ({1}).</b> Stiskni Nová hra.":["<b>Game over: {0} pts ({1}).</b> Press New game.","<b>Spielende: {0} P. ({1}).</b> Drücke Neues Spiel.","<b>Koniec gry: {0} pkt ({1}).</b> Naciśnij Nowa gra.","<b>Oyun bitti: {0} p. ({1}).</b> Yeni oyun'a bas."],
+"Máš volné místo, ťukni na balíček a dober si kartu.":["You have a free spot, tap the deck to draw a card.","Du hast einen freien Platz, tippe auf den Stapel und ziehe eine Karte.","Masz wolne miejsce, stuknij talię i dobierz kartę.","Boş yerin var, desteye dokunup kart çek."],
+"Pamatuj si, co už odešlo. Pravé tlačítko = do slotu, levé = vyhodit.":["Remember what's already gone. Right-click = to slot, left-click = discard.","Merke dir, was schon weg ist. Rechtsklick = in den Slot, Linksklick = abwerfen.","Zapamiętaj, co już odeszło. Prawy przycisk = do slotu, lewy = odrzuć.","Gidenleri aklında tut. Sağ tık = yuvaya, sol tık = at."],
+"Konec hry. Balíček je prázdný a na stole už nic nejde zahrát.<br>Výsledek: <span class=\"p\">{0} b.</span> ({1}). Ve hře klikni na Konec a tady na Nová hra, ať se výsledek uloží.":["Game over. The deck is empty and nothing on the table can be played.<br>Result: <span class=\"p\">{0} pts</span> ({1}). Click End in the game and New game here to save the result.","Spielende. Der Stapel ist leer und auf dem Tisch geht nichts mehr.<br>Ergebnis: <span class=\"p\">{0} P.</span> ({1}). Klicke im Spiel auf Ende und hier auf Neues Spiel, um das Ergebnis zu speichern.","Koniec gry. Talia jest pusta i na stole nie da się już nic zagrać.<br>Wynik: <span class=\"p\">{0} pkt</span> ({1}). W grze kliknij Koniec, a tutaj Nowa gra, aby zapisać wynik.","Oyun bitti. Deste boş ve masada oynanacak bir şey kalmadı.<br>Sonuç: <span class=\"p\">{0} p.</span> ({1}). Sonucu kaydetmek için oyunda Bitir'e, burada Yeni oyun'a tıkla."],
+"Vyber karty na stole.":["Select the cards on the table.","Wähle die Karten auf dem Tisch.","Wybierz karty na stole.","Masadaki kartları seç."],
+"Hotová kombinace {0} dá jen {1} b.":["The ready combination {0} gives only {1} pts.","Die fertige Kombination {0} bringt nur {1} P.","Gotowa kombinacja {0} daje tylko {1} pkt.","Hazır kombinasyon {0} sadece {1} p. verir."],
+"Čekáním skončíš průměrně na {0} b., se zahráním na {1} b.":["By waiting you end with {0} pts on average, by playing it with {1} pts.","Mit Warten landest du im Schnitt bei {0} P., mit Ausspielen bei {1} P.","Czekając, kończysz średnio z {0} pkt, zagrywając z {1} pkt.","Beklersen ortalama {0} p., oynarsan {1} p. ile bitirirsin."],
+"Čekáním máš očekávaně {0} b.":["Waiting is expected to bring {0} pts.","Warten bringt voraussichtlich {0} P.","Czekanie daje oczekiwanie {0} pkt.","Beklemek tahminen {0} p. getirir."],
+"Proto ji zatím nehraj.":["So don't play it yet.","Spiele sie deshalb noch nicht.","Dlatego jeszcze jej nie graj.","Bu yüzden henüz oynama."],
+"Nic rozumného nejde.":["No sensible move.","Kein sinnvoller Zug.","Brak sensownego ruchu.","Mantıklı bir hamle yok."],
+"Ťukni a označí se to v poli":["Tap and it will be marked on the board","Tippen und es wird auf dem Feld markiert","Stuknij, a zostanie oznaczone na polu","Dokun, tahtada işaretlensin"],
+"Nejlepší:":["Best:","Am besten:","Najlepszy:","En iyi:"],
+"Nejhorší:":["Worst:","Am schlechtesten:","Najgorszy:","En kötü:"],
+"máš":["done","erreicht","masz","tamam"],
+"chybí {0} b. Nejsnazší cesta:":["{0} pts missing. Easiest path:","es fehlen {0} P. Einfachster Weg:","brakuje {0} pkt. Najłatwiejsza droga:","{0} p. eksik. En kolay yol:"],
+"už nejde":["no longer possible","nicht mehr möglich","już niemożliwe","artık mümkün değil"],
+"Stříbrná":["Silver","Silber","Srebrna","Gümüş"],
+"Zlatá":["Gold","Gold","Złota","Altın"],
+"Bronzová":["Bronze","Bronze","Brązowa","Bronz"],
+"zlatá":["gold","Gold","złota","altın"],
+"stříbrná":["silver","Silber","srebrna","gümüş"],
+"bronzová":["bronze","Bronze","brązowa","bronz"],
+"stříbrnou":["silver","Silber","srebrną","gümüş"],
+"zlatou":["gold","Gold","złotą","altın"],
+"potřebuješ dobrat {0} kartu":["you need to draw {0} card","du musst {0} Karte ziehen","musisz dobrać {0} kartę","{0} kart çekmen gerek"],
+"potřebuješ dobrat {0} karty":["you need to draw {0} cards","du musst {0} Karten ziehen","musisz dobrać {0} karty","{0} kart çekmen gerek"],
+"potřebuješ dobrat {0} karet":["you need to draw {0} cards","du musst {0} Karten ziehen","musisz dobrać {0} kart","{0} kart çekmen gerek"],
+"Maximum, které ještě jde: {0} b.":["Maximum still possible: {0} pts","Noch mögliches Maximum: {0} P.","Maksimum, które jeszcze możliwe: {0} pkt","Hâlâ mümkün en yüksek: {0} p."],
+"Podtržené karty ti ještě chybí (jsou v balíčku). Vyhozením karty z plánu si cestu zavřeš.":["Underlined cards are still missing (they're in the deck). Discarding a card from the plan closes that path.","Unterstrichene Karten fehlen dir noch (sie sind im Stapel). Wirfst du eine Karte aus dem Plan ab, ist der Weg zu.","Podkreślonych kart jeszcze brakuje (są w talii). Odrzucając kartę z planu, zamykasz tę drogę.","Altı çizili kartlar hâlâ eksik (destede). Plandaki bir kartı atarsan bu yol kapanır."],
+"Na stole není kombinace a vyhodit nějakou kartu musíš, a každé vyhození tuhle cestu zavře. Nic jsi nezkazil, jen to tentokrát nevyšlo.":["There's no combination on the table and you must discard a card, and every discard closes this path. You did nothing wrong, it just didn't work out this time.","Auf dem Tisch ist keine Kombination, du musst eine Karte abwerfen, und jedes Abwerfen schließt diesen Weg. Du hast nichts falsch gemacht, es hat diesmal einfach nicht geklappt.","Na stole nie ma kombinacji, a musisz coś odrzucić, i każde odrzucenie zamyka tę drogę. Nic nie zepsułeś, tym razem po prostu nie wyszło.","Masada kombinasyon yok ve bir kart atmak zorundasın; her atış bu yolu kapatıyor. Hata yapmadın, bu sefer olmadı."],
+"žádná kombinace":["no combination","keine Kombination","brak kombinacji","kombinasyon yok"],
+"chybí {0}":["{0} missing","{0} fehlen","brakuje {0}","{0} eksik"],
+"máš vše":["you have all","alles da","masz wszystko","hepsi var"],
+"Už nic nezbývá.":["Nothing left.","Nichts mehr übrig.","Nic już nie zostało.","Hiçbir şey kalmadı."],
+"Celkem":["Total","Gesamt","Razem","Toplam"],
+"Zatím nic. Zahrané kombinace se zapíšou sem.":["Nothing yet. Played combinations will appear here.","Noch nichts. Gespielte Kombinationen erscheinen hier.","Na razie nic. Zagrane kombinacje pojawią się tutaj.","Henüz bir şey yok. Oynanan kombinasyonlar burada görünecek."],
+"{0} komb.":["{0} comb.","{0} Komb.","{0} komb.","{0} komb."],
+"{0}× nápověda":["{0}× hint","{0}× Tipp","{0}× podpowiedź","{0}× ipucu"],
+"denní výzva":["daily challenge","tägliche Herausforderung","wyzwanie dnia","günlük meydan okuma"],
+"upraveno":["edited","bearbeitet","edytowano","düzenlendi"],
+"rádce {0}":["advisor {0}","Berater {0}","doradca {0}","danışman {0}"],
+"Upravit výsledek":["Edit result","Ergebnis bearbeiten","Edytuj wynik","Sonucu düzenle"],
+"upravit":["edit","bearbeiten","edytuj","düzenle"],
+"Průměr":["Average","Durchschnitt","Średnia","Ortalama"],
+"Po stisknutí Nová hra se sem uloží výsledek.":["After you press New game, the result is saved here.","Nach Neues Spiel wird das Ergebnis hier gespeichert.","Po naciśnięciu Nowa gra wynik zapisze się tutaj.","Yeni oyun'a bastığında sonuç buraya kaydedilir."],
+"Po první dohrané hře (tlačítko Nová hra) se tu objeví tvoje statistiky.":["Your statistics appear here after your first finished game (New game button).","Nach deinem ersten beendeten Spiel (Schaltfläche Neues Spiel) erscheinen hier deine Statistiken.","Po pierwszej ukończonej grze (przycisk Nowa gra) pojawią się tu twoje statystyki.","İlk bitirdiğin oyundan sonra (Yeni oyun düğmesi) istatistiklerin burada görünür."],
+"odehraných her":["games played","gespielte Spiele","rozegranych gier","oynanan oyun"],
+"nejlepší výsledek":["best result","bestes Ergebnis","najlepszy wynik","en iyi sonuç"],
+"průměr všech her":["average of all games","Durchschnitt aller Spiele","średnia wszystkich gier","tüm oyunların ortalaması"],
+"průměr posledních {0}":["average of last {0}","Durchschnitt der letzten {0}","średnia z ostatnich {0}","son {0} oyunun ortalaması"],
+"▲ lepší než celkový":["▲ better than overall","▲ besser als insgesamt","▲ lepsza niż ogólna","▲ genelden iyi"],
+"▼ horší než celkový":["▼ worse than overall","▼ schlechter als insgesamt","▼ gorsza niż ogólna","▼ genelden kötü"],
+"kombinací za hru":["combinations per game","Kombinationen pro Spiel","kombinacji na grę","oyun başına kombinasyon"],
+"nejvyšší kombinace":["highest combination","höchste Kombination","najwyższa kombinacja","en yüksek kombinasyon"],
+"Počítám šance…":["Calculating chances…","Berechne Chancen…","Liczę szanse…","Şanslar hesaplanıyor…"],
+"Průměrně skončíš na <b>{0} b.</b>":["On average you'll end with <b>{0} pts</b>","Im Schnitt endest du bei <b>{0} P.</b>","Średnio skończysz z <b>{0} pkt</b>","Ortalama <b>{0} p.</b> ile bitirirsin"],
+"zpřesňuji…":["refining…","präzisiere…","doprecyzowuję…","iyileştiriliyor…"],
+"Pozor: když vyhodíš {0}, už nedosáhneš na {1} truhlu.":["Careful: if you discard {0}, you can no longer reach the {1} chest.","Achtung: wenn du {0} abwirfst, erreichst du die {1}truhe nicht mehr.","Uwaga: jeśli odrzucisz {0}, nie zdobędziesz już {1} skrzyni.","Dikkat: {0} kartını atarsan {1} sandığa artık ulaşamazsın."],
+"Pozor: když vyhodíš {0}, už nedosáhneš na stříbrnou ani na zlatou truhlu.":["Careful: if you discard {0}, you can no longer reach the silver or the gold chest.","Achtung: wenn du {0} abwirfst, erreichst du weder die Silber- noch die Goldtruhe.","Uwaga: jeśli odrzucisz {0}, nie zdobędziesz już srebrnej ani złotej skrzyni.","Dikkat: {0} kartını atarsan ne gümüş ne de altın sandığa ulaşabilirsin."],
+"Kombinace! +{0} b.":["Combination! +{0} pts","Kombination! +{0} P.","Kombinacja! +{0} pkt","Kombinasyon! +{0} p."],
+"<b>Tohle není kombinace</b>, karty se vrátily nahoru.":["<b>That's not a combination</b>, the cards went back up.","<b>Das ist keine Kombination</b>, die Karten gehen zurück.","<b>To nie jest kombinacja</b>, karty wróciły na górę.","<b>Bu bir kombinasyon değil</b>, kartlar yukarı döndü."],
+"Nápověda:":["Hint:","Tipp:","Podpowiedź:","İpucu:"],
+"V tréninku karty přicházejí samy, ťukat jde jen na karty na stole.":["In training cards come by themselves, you can only tap cards on the table.","Im Training kommen die Karten von selbst, tippen kannst du nur Karten auf dem Tisch.","W treningu karty przychodzą same, stukać można tylko w karty na stole.","Antrenmanda kartlar kendiliğinden gelir, sadece masadaki kartlara dokunabilirsin."],
+"Metin mód: pro poctivou hru začni Novou hrou.":["Metin mode: for a fair game, start a New game.","Metin-Modus: für ein faires Spiel starte ein Neues Spiel.","Tryb Metin: aby grać uczciwie, zacznij Nową grę.","Metin modu: adil bir oyun için Yeni oyun başlat."],
+"Záloha je ve schránce. Vlož ji třeba do poznámek nebo rovnou do desktopové aplikace.":["The backup is in your clipboard. Paste it into notes or straight into the desktop app.","Die Sicherung ist in der Zwischenablage. Füge sie in Notizen oder direkt in die Desktop-App ein.","Kopia jest w schowku. Wklej ją do notatek lub od razu do aplikacji na komputer.","Yedek panoda. Notlara ya da doğrudan masaüstü uygulamasına yapıştır."],
+"Schránka je zablokovaná: záloha je označená v poli výše, zkopíruj ji Ctrl+C.":["The clipboard is blocked: the backup is selected in the box above, copy it with Ctrl+C.","Die Zwischenablage ist gesperrt: die Sicherung ist im Feld oben markiert, kopiere sie mit Strg+C.","Schowek jest zablokowany: kopia jest zaznaczona w polu powyżej, skopiuj ją Ctrl+C.","Pano engellendi: yedek yukarıdaki kutuda seçili, Ctrl+C ile kopyala."],
+"Tohle nevypadá jako záloha z Okey pomocníka.":["This doesn't look like an Okey Helper backup.","Das sieht nicht wie eine Sicherung des Okey-Helfers aus.","To nie wygląda na kopię z Pomocnika Okey.","Bu bir Okey Yardımcısı yedeğine benzemiyor."],
+"V záloze nejsou žádná data pomocníka.":["The backup contains no helper data.","Die Sicherung enthält keine Daten.","Kopia nie zawiera danych pomocnika.","Yedekte yardımcıya ait veri yok."],
+"Přepsat současná data? Ťukni znovu":["Overwrite current data? Tap again","Aktuelle Daten überschreiben? Nochmal tippen","Nadpisać obecne dane? Stuknij ponownie","Mevcut veriler silinsin mi? Tekrar dokun"],
+"Načíst zálohu":["Load backup","Sicherung laden","Wczytaj kopię","Yedeği yükle"],
+"Záloha načtena: {0} her ve statistikách.":["Backup loaded: {0} games in statistics.","Sicherung geladen: {0} Spiele in der Statistik.","Kopia wczytana: {0} gier w statystykach.","Yedek yüklendi: istatistiklerde {0} oyun."],
+"Mezerník":["Space","Leertaste","Spacja","Boşluk"],
+"Šipka":["Arrow","Pfeil","Strzałka","Ok"],
+"Hra {0}":["Game {0}","Spiel {0}","Gra {0}","Oyun {0}"],
+"Body":["Points","Punkte","Punkty","Puan"],
+"Kombinací":["Combinations","Kombinationen","Kombinacji","Kombinasyon"],
+"Uložit":["Save","Speichern","Zapisz","Kaydet"],
+"Zrušit":["Cancel","Abbrechen","Anuluj","İptal"],
+"Smazat hru":["Delete game","Spiel löschen","Usuń grę","Oyunu sil"],
+"Opravdu smazat? Ťukni znovu":["Really delete? Tap again","Wirklich löschen? Nochmal tippen","Na pewno usunąć? Stuknij ponownie","Gerçekten silinsin mi? Tekrar dokun"],
+"Vymazat statistiky":["Clear statistics","Statistik löschen","Wyczyść statystyki","İstatistikleri sil"],
+"Opravdu? Ťukni znovu":["Sure? Tap again","Sicher? Nochmal tippen","Na pewno? Stuknij ponownie","Emin misin? Tekrar dokun"],
+"Nová hra":["New game","Neues Spiel","Nowa gra","Yeni oyun"],
+"Stejný balíček znovu. Zkus to zahrát líp!":["Same deck again. Try to play it better!","Derselbe Stapel nochmal. Versuch es besser!","Ta sama talia jeszcze raz. Spróbuj zagrać lepiej!","Aynı deste tekrar. Daha iyi oynamayı dene!"],
+"Denní výzva: všichni dnes hrají stejný balíček.":["Daily challenge: everyone plays the same deck today.","Tägliche Herausforderung: heute spielen alle denselben Stapel.","Wyzwanie dnia: dziś wszyscy grają tą samą talią.","Günlük meydan okuma: bugün herkes aynı desteyle oynuyor."],
+"Tvůj dnešní rekord: {0} b.":["Your record today: {0} pts","Dein heutiger Rekord: {0} P.","Twój dzisiejszy rekord: {0} pkt","Bugünkü rekorun: {0} p."],
+"{0} chyba":["{0} mistake","{0} Fehler","{0} błąd","{0} hata"],
+"{0} chyby":["{0} mistakes","{0} Fehler","{0} błędy","{0} hata"],
+"{0} chyb":["{0} mistakes","{0} Fehler","{0} błędów","{0} hata"],
+"chyb za {0} hru":["mistakes in {0} game","Fehler in {0} Spiel","błędów w {0} grze","{0} oyunda hata"],
+"chyb za {0} hry":["mistakes in {0} games","Fehler in {0} Spielen","błędów w {0} grach","{0} oyunda hata"],
+"chyb za {0} her":["mistakes in {0} games","Fehler in {0} Spielen","błędów w {0} grach","{0} oyunda hata"],
+"Trénink":["Training","Training","Trening","Antrenman"],
+"Hry v Metinu":["Games in Metin2","Spiele in Metin2","Gry w Metin2","Metin2 oyunları"],
+"Začít":["Start","Los geht's","Zaczynamy","Başla"],
+"Další":["Next","Weiter","Dalej","İleri"],
+"Opravdu smazat tréninkové statistiky? Ťukni znovu":["Really clear training statistics? Tap again","Trainingsstatistik wirklich löschen? Nochmal tippen","Na pewno wyczyścić statystyki treningu? Stuknij ponownie","Antrenman istatistikleri silinsin mi? Tekrar dokun"],
+"Opravdu smazat herní statistiky? Ťukni znovu":["Really clear game statistics? Tap again","Spielstatistik wirklich löschen? Nochmal tippen","Na pewno wyczyścić statystyki gier? Stuknij ponownie","Oyun istatistikleri silinsin mi? Tekrar dokun"],
+"v balíčku":["in the deck","im Stapel","w talii","destede"],
+"na stole":["on the table","auf dem Tisch","na stole","masada"],
+"vyhozená":["discarded","abgeworfen","odrzucona","atıldı"],
+"použitá":["used","benutzt","użyta","kullanıldı"],
+"Vybrat kartu 1":["Select card 1","Karte 1 wählen","Wybierz kartę 1","1. kartı seç"],
+"Vybrat kartu 2":["Select card 2","Karte 2 wählen","Wybierz kartę 2","2. kartı seç"],
+"Vybrat kartu 3":["Select card 3","Karte 3 wählen","Wybierz kartę 3","3. kartı seç"],
+"Vybrat kartu 4":["Select card 4","Karte 4 wählen","Wybierz kartę 4","4. kartı seç"],
+"Vybrat kartu 5":["Select card 5","Karte 5 wählen","Wybierz kartę 5","5. kartı seç"],
+"Do slotu":["To slot","In den Slot","Do slotu","Yuvaya"],
+"Vyhodit":["Discard","Abwerfen","Odrzuć","At"],
+"Dobrat kartu":["Draw card","Karte ziehen","Dobierz kartę","Kart çek"],
+"Nápověda":["Hint","Tipp","Podpowiedź","İpucu"],
+"hraješ kombinace moc brzy":["you play combinations too early","du spielst Kombinationen zu früh","grasz kombinacje za wcześnie","kombinasyonları çok erken oynuyorsun"],
+"čekáš moc dlouho na velké kombinace":["you wait too long for big combinations","du wartest zu lange auf große Kombinationen","czekasz za długo na duże kombinacje","büyük kombinasyonları çok uzun bekliyorsun"],
+"vyhazuješ špatnou kartu":["you discard the wrong card","du wirfst die falsche Karte ab","odrzucasz złą kartę","yanlış kartı atıyorsun"],
+"vyhazuješ, i když stačí dobrat":["you discard when drawing would do","du wirfst ab, obwohl Ziehen reicht","odrzucasz, choć wystarczy dobrać","çekmek yeterliyken atıyorsun"],
+"Modrá":["Blue","Blau","Niebieska","Mavi"],
+"Červená":["Red","Rot","Czerwona","Kırmızı"],
+"Žlutá":["Yellow","Gelb","Żółta","Sarı"],
+"Jak se hraje Okey":["How Okey is played","So wird Okey gespielt","Jak się gra w Okey","Okey nasıl oynanır"],
+"<p>Balíček má 24 karet: čísla 1–8 v modré, červené a žluté. Na stole máš nanejvýš 5 karet a skládáš z nich trojice:</p><ul><li>Stejné číslo ve 3 barvách = (číslo + 1) × 10 b.</li><li>Postupka v jedné barvě = (první číslo + 4) × 10 b.</li><li>Postupka v různých barvách = první číslo × 10 b.</li></ul><div class=\"demo\"><span class=\"c r hand\">6</span><span class=\"c r hand\">7</span><span class=\"c r hand\">8</span></div><p>Červená 6-7-8 = 100 b. Za 300 b. je stříbrná truhla, za 400 b. zlatá.</p>":[
+"<p>The deck has 24 cards: numbers 1–8 in blue, red and yellow. You have at most 5 cards on the table and make sets of three:</p><ul><li>Same number in 3 colours = (number + 1) × 10 pts</li><li>Run in one colour = (first number + 4) × 10 pts</li><li>Run in mixed colours = first number × 10 pts</li></ul><div class=\"demo\"><span class=\"c r hand\">6</span><span class=\"c r hand\">7</span><span class=\"c r hand\">8</span></div><p>Red 6-7-8 = 100 pts. 300 pts gets the silver chest, 400 pts the gold one.</p>",
+"<p>Der Stapel hat 24 Karten: Zahlen 1–8 in Blau, Rot und Gelb. Auf dem Tisch hast du höchstens 5 Karten und bildest daraus Dreiergruppen:</p><ul><li>Gleiche Zahl in 3 Farben = (Zahl + 1) × 10 P.</li><li>Reihe in einer Farbe = (erste Zahl + 4) × 10 P.</li><li>Reihe in verschiedenen Farben = erste Zahl × 10 P.</li></ul><div class=\"demo\"><span class=\"c r hand\">6</span><span class=\"c r hand\">7</span><span class=\"c r hand\">8</span></div><p>Rot 6-7-8 = 100 P. Ab 300 P. gibt es die Silbertruhe, ab 400 P. die Goldtruhe.</p>",
+"<p>Talia ma 24 karty: liczby 1–8 w kolorach niebieskim, czerwonym i żółtym. Na stole masz najwyżej 5 kart i układasz z nich trójki:</p><ul><li>Ta sama liczba w 3 kolorach = (liczba + 1) × 10 pkt</li><li>Strit w jednym kolorze = (pierwsza liczba + 4) × 10 pkt</li><li>Strit w różnych kolorach = pierwsza liczba × 10 pkt</li></ul><div class=\"demo\"><span class=\"c r hand\">6</span><span class=\"c r hand\">7</span><span class=\"c r hand\">8</span></div><p>Czerwone 6-7-8 = 100 pkt. Za 300 pkt jest srebrna skrzynia, za 400 pkt złota.</p>",
+"<p>Destede 24 kart var: mavi, kırmızı ve sarı renkte 1–8 arası sayılar. Masada en fazla 5 kartın olur ve bunlardan üçlü gruplar yaparsın:</p><ul><li>3 renkte aynı sayı = (sayı + 1) × 10 p.</li><li>Tek renkte sıralı = (ilk sayı + 4) × 10 p.</li><li>Karışık renkte sıralı = ilk sayı × 10 p.</li></ul><div class=\"demo\"><span class=\"c r hand\">6</span><span class=\"c r hand\">7</span><span class=\"c r hand\">8</span></div><p>Kırmızı 6-7-8 = 100 p. 300 p. gümüş sandık, 400 p. altın sandık verir.</p>"],
+"Režimy":["Modes","Modi","Tryby","Modlar"],
+"<ul><li><b>Pomocník:</b> naklikáváš karty ze skutečné hry v Metinu a pomocník ti radí, co zahrát a co vyhodit.</li><li><b>Trénink, S přehledem:</b> náhodný balíček, vidíš všech 24 karet a můžeš si nechat radit.</li><li><b>Trénink, Metin mód:</b> jako ve hře, všechno si pamatuješ sám. Na konci dostaneš rozbor chyb a porovnání s rádcem.</li><li><b>Denní výzva:</b> každý den jeden stejný balíček, honíš svůj rekord.</li></ul>":[
+"<ul><li><b>Helper:</b> you click in the cards from your real Metin2 game and the helper advises what to play and what to discard.</li><li><b>Training, Overview:</b> random deck, you see all 24 cards and can get advice.</li><li><b>Training, Metin mode:</b> like in the game, you remember everything yourself. At the end you get a mistake review and a comparison with the advisor.</li><li><b>Daily challenge:</b> one shared deck each day, chase your record.</li></ul>",
+"<ul><li><b>Helfer:</b> du klickst die Karten aus deinem echten Metin2-Spiel ein und der Helfer rät dir, was du spielen und abwerfen sollst.</li><li><b>Training, Übersicht:</b> zufälliger Stapel, du siehst alle 24 Karten und kannst dir raten lassen.</li><li><b>Training, Metin-Modus:</b> wie im Spiel, du merkst dir alles selbst. Am Ende gibt es eine Fehleranalyse und einen Vergleich mit dem Berater.</li><li><b>Tägliche Herausforderung:</b> jeden Tag derselbe Stapel für alle, jage deinen Rekord.</li></ul>",
+"<ul><li><b>Pomocnik:</b> wklikujesz karty z prawdziwej gry w Metin2, a pomocnik radzi, co zagrać, a co odrzucić.</li><li><b>Trening, Podgląd:</b> losowa talia, widzisz wszystkie 24 karty i możesz korzystać z rad.</li><li><b>Trening, Tryb Metin:</b> jak w grze, wszystko pamiętasz sam. Na końcu dostajesz analizę błędów i porównanie z doradcą.</li><li><b>Wyzwanie dnia:</b> codziennie jedna wspólna talia, goń swój rekord.</li></ul>",
+"<ul><li><b>Yardımcı:</b> gerçek Metin2 oyunundaki kartları işaretlersin, yardımcı ne oynayacağını ve ne atacağını önerir.</li><li><b>Antrenman, Genel bakış:</b> rastgele deste, 24 kartın hepsini görürsün ve öneri alabilirsin.</li><li><b>Antrenman, Metin modu:</b> oyundaki gibi, her şeyi kendin hatırlarsın. Sonunda hata analizi ve danışmanla karşılaştırma alırsın.</li><li><b>Günlük meydan okuma:</b> her gün herkese aynı deste, rekorunun peşine düş.</li></ul>"],
+"Ovládání":["Controls","Steuerung","Sterowanie","Kontroller"],
+"<ul><li><b>Pomocník:</b> ťukni na kartu 1× = na stole, 2× = vyhozená, 3× = použitá. Pravé tlačítko = rovnou použitá.</li><li><b>Trénink:</b> pravé tlačítko = do slotu na kombinaci, levé = vyhodit, ťuknutí na balíček = dobrat kartu.</li><li><b>Klávesnice v Metin módu:</b> 1–5 vyber kartu, mezerník do slotu, V vyhodit, D dobrat, H nápověda. Zkratky si můžeš přenastavit dole v panelu Klávesové zkratky.</li><li><b>Ctrl+Z</b> vrátí jakýkoli krok.</li></ul><p>Tenhle návod najdeš kdykoli pod tlačítkem Návod nahoře.</p>":[
+"<ul><li><b>Helper:</b> tap a card 1× = on the table, 2× = discarded, 3× = used. Right-click = straight to used.</li><li><b>Training:</b> right-click = to the combination slot, left-click = discard, tap the deck = draw a card.</li><li><b>Keyboard in Metin mode:</b> 1–5 select card, Space to slot, V discard, D draw, H hint. You can remap the keys in the Keyboard shortcuts panel below.</li><li><b>Ctrl+Z</b> undoes any step.</li></ul><p>You can open this guide anytime with the Guide button at the top.</p>",
+"<ul><li><b>Helfer:</b> tippe auf eine Karte 1× = auf dem Tisch, 2× = abgeworfen, 3× = benutzt. Rechtsklick = direkt benutzt.</li><li><b>Training:</b> Rechtsklick = in den Kombinations-Slot, Linksklick = abwerfen, Tippen auf den Stapel = Karte ziehen.</li><li><b>Tastatur im Metin-Modus:</b> 1–5 Karte wählen, Leertaste in den Slot, V abwerfen, D ziehen, H Tipp. Die Tasten kannst du unten im Bereich Tastenkürzel ändern.</li><li><b>Strg+Z</b> macht jeden Schritt rückgängig.</li></ul><p>Diese Anleitung findest du jederzeit über die Schaltfläche Anleitung oben.</p>",
+"<ul><li><b>Pomocnik:</b> stuknij kartę 1× = na stole, 2× = odrzucona, 3× = użyta. Prawy przycisk = od razu użyta.</li><li><b>Trening:</b> prawy przycisk = do slotu kombinacji, lewy = odrzuć, stuknięcie talii = dobierz kartę.</li><li><b>Klawiatura w Trybie Metin:</b> 1–5 wybierz kartę, Spacja do slotu, V odrzuć, D dobierz, H podpowiedź. Klawisze zmienisz poniżej w panelu Skróty klawiszowe.</li><li><b>Ctrl+Z</b> cofa każdy krok.</li></ul><p>Ten poradnik znajdziesz zawsze pod przyciskiem Poradnik na górze.</p>",
+"<ul><li><b>Yardımcı:</b> karta 1× dokun = masada, 2× = atıldı, 3× = kullanıldı. Sağ tık = doğrudan kullanıldı.</li><li><b>Antrenman:</b> sağ tık = kombinasyon yuvasına, sol tık = at, desteye dokun = kart çek.</li><li><b>Metin modunda klavye:</b> 1–5 kart seç, Boşluk yuvaya, V at, D çek, H ipucu. Tuşları aşağıdaki Klavye kısayolları panelinden değiştirebilirsin.</li><li><b>Ctrl+Z</b> her adımı geri alır.</li></ul><p>Bu rehbere üstteki Rehber düğmesiyle her zaman ulaşabilirsin.</p>"],
+"Okey pomocník":["Okey Helper","Okey-Helfer","Pomocnik Okey","Okey Yardımcısı"],
+"Pomocník":["Helper","Helfer","Pomocnik","Yardımcı"],
+"S přehledem":["Overview","Übersicht","Podgląd","Genel bakış"],
+"Metin mód":["Metin mode","Metin-Modus","Tryb Metin","Metin modu"],
+"Bez nápovědy":["No hints","Ohne Tipps","Bez podpowiedzi","İpucusuz"],
+"Nastavení":["Settings","Einstellungen","Ustawienia","Ayarlar"],
+"Kompaktní okno":["Compact window","Kompaktes Fenster","Kompaktowe okno","Kompakt pencere"],
+"Zvuky":["Sounds","Töne","Dźwięki","Sesler"],
+"Návod":["Guide","Anleitung","Poradnik","Rehber"],
+"Jazyk":["Language","Sprache","Język","Dil"],
+"300 stříbrná":["300 silver","300 Silber","300 srebrna","300 gümüş"],
+"400 zlatá":["400 gold","400 Gold","400 złota","400 altın"],
+"Kombinace":["Combination","Kombination","Kombinacja","Kombinasyon"],
+"dobrat":["draw","ziehen","dobierz","çek"],
+"změnit":["change","ändern","zmień","değiştir"],
+"Hrát stejný balíček znovu":["Play the same deck again","Denselben Stapel nochmal spielen","Zagraj tą samą talią ponownie","Aynı desteyi tekrar oyna"],
+"Ukázat hru rádce":["Show the advisor's game","Spiel des Beraters zeigen","Pokaż grę doradcy","Danışmanın oyununu göster"],
+"Hra rádce":["Advisor's game","Spiel des Beraters","Gra doradcy","Danışmanın oyunu"],
+"Body rádce před tímto tahem:":["Advisor's points before this move:","Punkte des Beraters vor diesem Zug:","Punkty doradcy przed tym ruchem:","Bu hamleden önce danışmanın puanı:"],
+"◀ Předchozí":["◀ Previous","◀ Zurück","◀ Poprzedni","◀ Önceki"],
+"Další ▶":["Next ▶","Weiter ▶","Dalej ▶","İleri ▶"],
+"Zavřít":["Close","Schließen","Zamknij","Kapat"],
+"Rádce dostává karty ze stejného balíčku ve stejném pořadí jako ty. Zelené karty zahrál, červenou vyhodil.":["The advisor gets cards from the same deck in the same order as you. Green cards were played, the red one discarded.","Der Berater bekommt die Karten aus demselben Stapel in derselben Reihenfolge wie du. Grüne Karten hat er gespielt, die rote abgeworfen.","Doradca dostaje karty z tej samej talii w tej samej kolejności co ty. Zielone karty zagrał, czerwoną odrzucił.","Danışman kartları seninle aynı desteden aynı sırayla alır. Yeşil kartları oynadı, kırmızıyı attı."],
+"Na stole:":["On the table:","Auf dem Tisch:","Na stole:","Masada:"],
+"V balíčku:":["In the deck:","Im Stapel:","W talii:","Destede:"],
+"Vyhozené:":["Discarded:","Abgeworfen:","Odrzucone:","Atılan:"],
+"Použité:":["Used:","Benutzt:","Użyte:","Kullanılan:"],
+"Nejlepší kombinace na stole":["Best combination on the table","Beste Kombination auf dem Tisch","Najlepsza kombinacja na stole","Masadaki en iyi kombinasyon"],
+"Zahrát (připsat body)":["Play (add points)","Spielen (Punkte gutschreiben)","Zagraj (dopisz punkty)","Oyna (puan ekle)"],
+"Zpět (Ctrl+Z)":["Undo (Ctrl+Z)","Zurück (Strg+Z)","Cofnij (Ctrl+Z)","Geri al (Ctrl+Z)"],
+"Denní výzva":["Daily challenge","Tägliche Herausforderung","Wyzwanie dnia","Günlük meydan okuma"],
+"Co udělat teď":["What to do now","Was jetzt tun","Co zrobić teraz","Şimdi ne yapmalı"],
+"Nápověda je skrytá, hraj podle sebe. Vypneš ji tlačítkem Bez nápovědy nahoře.":["Hints are hidden, play on your own. Turn this off with the No hints button at the top.","Tipps sind ausgeblendet, spiel selbst. Ausschalten mit der Schaltfläche Ohne Tipps oben.","Podpowiedzi są ukryte, graj samodzielnie. Wyłączysz to przyciskiem Bez podpowiedzi na górze.","İpuçları gizli, kendi başına oyna. Üstteki İpucusuz düğmesiyle kapatabilirsin."],
+"Ťukni na tah a pomocník ho rovnou označí v poli. Každou změnu vrátíš tlačítkem Zpět nebo Ctrl+Z. Číslo vpravo (≈) říká, na kolika bodech v průměru skončíš, když tah zahraješ. Rádce si každý tah nanečisto přehraje do konce hry. Vyšší je lepší.":["Tap a move and the helper marks it on the board. Undo any change with Undo or Ctrl+Z. The number on the right (≈) shows how many points you end with on average if you make the move. The advisor simulates each move to the end of the game. Higher is better.","Tippe auf einen Zug und der Helfer markiert ihn auf dem Feld. Jede Änderung machst du mit Zurück oder Strg+Z rückgängig. Die Zahl rechts (≈) zeigt, mit wie vielen Punkten du im Schnitt endest, wenn du den Zug machst. Der Berater spielt jeden Zug probeweise bis zum Spielende durch. Höher ist besser.","Stuknij ruch, a pomocnik oznaczy go na polu. Każdą zmianę cofniesz przyciskiem Cofnij lub Ctrl+Z. Liczba po prawej (≈) mówi, z iloma punktami średnio skończysz, jeśli wykonasz ruch. Doradca symuluje każdy ruch do końca gry. Wyżej znaczy lepiej.","Bir hamleye dokun, yardımcı onu tahtada işaretler. Her değişikliği Geri al ya da Ctrl+Z ile geri alırsın. Sağdaki sayı (≈) bu hamleyi yaparsan ortalama kaç puanla bitireceğini gösterir. Danışman her hamleyi oyun sonuna kadar dener. Yüksek olan daha iyidir."],
+"Cesta k truhle":["Path to a chest","Weg zur Truhe","Droga do skrzyni","Sandığa giden yol"],
+"Hodnota karet na stole":["Value of cards on the table","Wert der Karten auf dem Tisch","Wartość kart na stole","Masadaki kartların değeri"],
+"% = šance, že ti chybějící karty k nejlepší kombinaci s touto kartou přijdou v dalších tazích (pomocník počítá s 10 tahy, ke konci hry se zbytkem balíčku). Hodnota = body × šance, nižší = méně užitečná karta.":["% = chance that the cards missing for the best combination with this card arrive in the next draws (the helper counts with 10 draws, at the end with the rest of the deck). Value = points × chance, lower = less useful card.","% = Chance, dass die fehlenden Karten für die beste Kombination mit dieser Karte in den nächsten Zügen kommen (der Helfer rechnet mit 10 Zügen, am Ende mit dem Reststapel). Wert = Punkte × Chance, niedriger = weniger nützliche Karte.","% = szansa, że brakujące karty do najlepszej kombinacji z tą kartą przyjdą w kolejnych dobraniach (pomocnik liczy 10 dobrań, pod koniec resztę talii). Wartość = punkty × szansa, niższa = mniej przydatna karta.","% = bu kartla en iyi kombinasyon için eksik kartların sonraki çekişlerde gelme şansı (yardımcı 10 çekişle, sonlara doğru destenin kalanıyla hesaplar). Değer = puan × şans, düşük = daha az işe yarar kart."],
+"Co ještě jde složit":["What can still be made","Was noch möglich ist","Co jeszcze da się ułożyć","Hâlâ yapılabilecekler"],
+"Seřazeno podle bodů. Top 8 kombinací, ve kterých není žádná vyhozená ani použitá karta.":["Sorted by points. Top 8 combinations with no discarded or used card.","Nach Punkten sortiert. Top 8 Kombinationen ohne abgeworfene oder benutzte Karte.","Posortowane według punktów. 8 najlepszych kombinacji bez odrzuconej ani użytej karty.","Puana göre sıralı. Atılmış ya da kullanılmış kart içermeyen en iyi 8 kombinasyon."],
+"Statistiky":["Statistics","Statistik","Statystyki","İstatistikler"],
+"Zahráno v této hře":["Played this game","In diesem Spiel gespielt","Zagrane w tej grze","Bu oyunda oynananlar"],
+"Předchozí hry":["Previous games","Bisherige Spiele","Poprzednie gry","Önceki oyunlar"],
+"Klávesové zkratky (Metin mód)":["Keyboard shortcuts (Metin mode)","Tastenkürzel (Metin-Modus)","Skróty klawiszowe (Tryb Metin)","Klavye kısayolları (Metin modu)"],
+"Klikni na tlačítko u akce a stiskni klávesu, kterou chceš použít. Esc zruší.":["Click the button next to an action and press the key you want. Esc cancels.","Klicke auf die Schaltfläche neben einer Aktion und drücke die gewünschte Taste. Esc bricht ab.","Kliknij przycisk przy akcji i naciśnij wybrany klawisz. Esc anuluje.","Bir işlemin yanındaki düğmeye tıkla ve istediğin tuşa bas. Esc iptal eder."],
+"Výchozí zkratky":["Default shortcuts","Standardkürzel","Domyślne skróty","Varsayılan kısayollar"],
+"Záloha dat":["Data backup","Datensicherung","Kopia danych","Veri yedeği"],
+"Záloha obsahuje rozehrané hry, statistiky, historii i chyby. Hodí se při přechodu do desktopové aplikace nebo na jiný počítač.":["The backup contains games in progress, statistics, history and mistakes. Useful when moving to the desktop app or another computer.","Die Sicherung enthält laufende Spiele, Statistik, Verlauf und Fehler. Praktisch beim Wechsel zur Desktop-App oder auf einen anderen Computer.","Kopia zawiera rozpoczęte gry, statystyki, historię i błędy. Przydaje się przy przejściu na aplikację na komputer lub inny komputer.","Yedek devam eden oyunları, istatistikleri, geçmişi ve hataları içerir. Masaüstü uygulamasına ya da başka bir bilgisayara geçerken işe yarar."],
+"Zkopírovat zálohu":["Copy backup","Sicherung kopieren","Skopiuj kopię","Yedeği kopyala"],
+"Vložit zálohu":["Paste backup","Sicherung einfügen","Wklej kopię","Yedeği yapıştır"],
+"Zpět":["Back","Zurück","Wstecz","Geri"],
+"Vyhodit stejně":["Discard anyway","Trotzdem abwerfen","Odrzuć mimo to","Yine de at"],
+"Nechat si ji":["Keep it","Behalten","Zostaw ją","Tut"],
+"Body podle oficiální wiki Metin2: stejné číslo ve 3 barvách = (číslo+1)×10, postupka v jedné barvě = (první+4)×10, postupka v různých barvách = první×10. Pomocník jen počítá to, co do něj naklikáš, do hry nijak nezasahuje.":["Points per the official Metin2 wiki: same number in 3 colours = (number+1)×10, run in one colour = (first+4)×10, run in mixed colours = first×10. The helper only calculates what you click in and does not interact with the game in any way.","Punkte laut offiziellem Metin2-Wiki: gleiche Zahl in 3 Farben = (Zahl+1)×10, Reihe in einer Farbe = (erste+4)×10, Reihe in verschiedenen Farben = erste×10. Der Helfer rechnet nur mit dem, was du einklickst, und greift nicht ins Spiel ein.","Punkty według oficjalnej wiki Metin2: ta sama liczba w 3 kolorach = (liczba+1)×10, strit w jednym kolorze = (pierwsza+4)×10, strit w różnych kolorach = pierwsza×10. Pomocnik liczy tylko to, co wklikasz, i w żaden sposób nie ingeruje w grę.","Puanlar resmi Metin2 wikisine göre: 3 renkte aynı sayı = (sayı+1)×10, tek renkte sıralı = (ilk+4)×10, karışık renkte sıralı = ilk×10. Yardımcı yalnızca işaretlediklerini hesaplar, oyuna hiçbir şekilde müdahale etmez."],
+"Karty na stole":["Cards on the table","Karten auf dem Tisch","Karty na stole","Masadaki kartlar"],
+"Balíček, ťukni pro dobrání karty":["Deck, tap to draw a card","Stapel, tippen zum Ziehen","Talia, stuknij, aby dobrać kartę","Deste, kart çekmek için dokun"],
+"Sem vlož zálohu (Ctrl+V)":["Paste the backup here (Ctrl+V)","Sicherung hier einfügen (Strg+V)","Wklej tutaj kopię (Ctrl+V)","Yedeği buraya yapıştır (Ctrl+V)"],
+"b.":["pts","P.","pkt","p."],
+"Překlad pořídil autor a nemusí být stoprocentně přesný. Názvy ve hře se můžou lišit.":["Translation made by the author and may not be 100% accurate. In-game names may differ.","Übersetzung vom Autor, möglicherweise nicht 100% genau. Namen im Spiel können abweichen.","Tłumaczenie wykonał autor i może nie być w 100% dokładne. Nazwy w grze mogą się różnić.","Çeviri yazar tarafından yapıldı ve %100 doğru olmayabilir. Oyundaki adlar farklı olabilir."],
+"Upravit rozložení":["Edit layout","Layout bearbeiten","Edytuj układ","Düzeni düzenle"],
+"Úprava rozložení: přetáhni panely za ⠿ nebo použij šipky. ⇄ přesune panel do jiného sloupce.":["Editing layout: drag panels by ⠿ or use the arrows. ⇄ moves a panel to another column.","Layout bearbeiten: Ziehe Bereiche an ⠿ oder nutze die Pfeile. ⇄ verschiebt einen Bereich in eine andere Spalte.","Edycja układu: przeciągnij panele za ⠿ lub użyj strzałek. ⇄ przenosi panel do innej kolumny.","Düzen düzenleme: panelleri ⠿ ile sürükle ya da okları kullan. ⇄ paneli başka bir sütuna taşır."],
+"Výchozí rozložení":["Default layout","Standardlayout","Domyślny układ","Varsayılan düzen"],
+"chybí {0} b.":["{0} pts missing","es fehlen {0} P.","brakuje {0} pkt","{0} p. eksik"],
+"Skrýt cesty":["Hide paths","Wege ausblenden","Ukryj drogi","Yolları gizle"],
+"Ukázat nejsnazší cesty":["Show easiest paths","Einfachste Wege zeigen","Pokaż najłatwiejsze drogi","En kolay yolları göster"],
+"Hotovo":["Done","Fertig","Gotowe","Bitti"],
+"Šance na truhlu":["Chest chances","Truhen-Chancen","Szanse na skrzynię","Sandık şansı"],
+"Zobrazit všechny tahy ({0})":["Show all moves ({0})","Alle Züge zeigen ({0})","Pokaż wszystkie ruchy ({0})","Tüm hamleleri göster ({0})"],
+"Méně":["Less","Weniger","Mniej","Daha az"],
+"Ťukni na tah a označí se v poli. ≈ = s kolika body v průměru skončíš.":["Tap a move to mark it on the board. ≈ = points you end with on average.","Tippe auf einen Zug, um ihn zu markieren. ≈ = Punkte, mit denen du im Schnitt endest.","Stuknij ruch, aby oznaczyć go na polu. ≈ = z iloma punktami średnio skończysz.","Bir hamleye dokun, tahtada işaretlensin. ≈ = ortalama kaç puanla bitireceğin."],
+"Nahoru":["Up","Nach oben","W górę","Yukarı"],
+"Dolů":["Down","Nach unten","W dół","Aşağı"],
+"Do jiného sloupce":["To another column","In andere Spalte","Do innej kolumny","Başka sütuna"],
+"Přetáhnout":["Drag","Ziehen","Przeciągnij","Sürükle"],
+"Nainstalovat jako aplikaci":["Install as app","Als App installieren","Zainstaluj jako aplikację","Uygulama olarak yükle"],
+"verze {0}":["version {0}","Version {0}","wersja {0}","sürüm {0}"],
+"Neoficiální fanouškovský nástroj, není spojen s Gameforge.":["Unofficial fan tool, not affiliated with Gameforge.","Inoffizielles Fan-Tool, nicht mit Gameforge verbunden.","Nieoficjalne narzędzie fanowskie, niezwiązane z Gameforge.","Resmi olmayan hayran aracı, Gameforge ile bağlantılı değildir."]
+};
+
+const APP_VERSION='1.1.1';
+const LANGS=['cs','en','de','pl','tr'],LNAME={cs:'Čeština',en:'English',de:'Deutsch',pl:'Polski',tr:'Türkçe'},LOC={cs:'cs-CZ',en:'en-GB',de:'de-DE',pl:'pl-PL',tr:'tr-TR'};
+let lang=(()=>{try{const d=JSON.parse(localStorage.getItem('okey1'));if(d&&d.ui&&LANGS.includes(d.ui.lang))return d.ui.lang}catch(e){}const n=(navigator.language||'cs').slice(0,2).toLowerCase();return n==='sk'?'cs':LANGS.includes(n)?n:'en'})();
+function t(k,...a){let r=k;if(lang!=='cs'){const v=TRD[k];if(v)r=v[LANGS.indexOf(lang)-1]}return String(r).replace(/\{(\d)\}/g,(m,i)=>a[+i])}
+const ORIG=new Map(),ORIGA=[];
+function collectStatic(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode()){const k=n.nodeValue.trim();if(k&&TRD[k])ORIG.set(n,k)}
+  document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el=>['placeholder','aria-label','title'].forEach(a=>{const v=el.getAttribute(a);if(v&&TRD[v])ORIGA.push([el,a,v])}))}
+function applyStatic(){for(const [n,k] of ORIG){if(!n.isConnected)continue;const v=n.nodeValue,lead=v.match(/^\s*/)[0],trail=v.match(/\s*$/)[0];n.nodeValue=lead+t(k)+trail}
+  for(const [el,a,k] of ORIGA)el.setAttribute(a,t(k));document.querySelectorAll('.ptools [title]').forEach(b=>{const k=b.dataset.k||(b.dataset.k=b.getAttribute('title'));b.title=t(k);b.setAttribute('aria-label',t(k))});document.documentElement.lang=lang;{const v=document.getElementById('appVer');if(v)v.textContent=t('verze {0}',APP_VERSION)}['langNote','langNote2'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=lang==='cs'});document.title=t('Okey pomocník')}
+
+{
+const COLS=[['b','Modrá'],['r','Červená'],['y','Žlutá']];const colN=c=>t(COLS.find(x=>x[0]===c)[1]);
+const id=(c,n)=>c+n;
+let st={},pts=0,hist=[],log=[],games=[],curOpts=[],mode='real',deck=[],slot=[],hints=0,hintShow=null,curTop=null,selP=-1,deck0=null,daily=null,advScore=null,advTrace=null,mvQ=[],moves=[],badTries=0,pos=[null,null,null,null,null],slots={},prevSt=null,lastPts=null,ui={compact:false,noadv:false};
+const ALL=[];COLS.forEach(([c])=>{for(let n=1;n<=8;n++)ALL.push(id(c,n))});
+function shuffle(a,rnd=Math.random){for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let q=Math.imul(a^a>>>15,1|a);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296}}
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+const dailyOrder=dstr=>shuffle(ALL.slice(),seeded('okey-'+dstr));
+function fresh(order,dy){st={};deck0=null;daily=dy||null;advScore=null;advTrace=null;ALL.forEach(k=>st[k]=0);pts=0;hist=[];log=[];slot=[];hints=0;moves=[];badTries=0;hintShow=null;pos=[null,null,null,null,null];deck=mode==='train'?(order?order.slice():shuffle(ALL.slice())):[];deck0=mode==='train'?deck.slice():null;if(mode==='train')for(let i=0;i<5;i++)drawOne()}
+function drawOne(){const i=pos.findIndex(x=>!x);if(i<0||!deck.length||ALL.filter(k=>st[k]===1).length>=5)return false;let k;do{k=deck.pop()}while(k&&st[k]!==0);if(!k)return false;st[k]=1;pos[i]=k;return true}
+function fixPos(){pos=pos.map(k=>k&&st[k]===1?k:null);for(const k of ALL)if(st[k]===1&&!pos.includes(k)){const i=pos.findIndex(x=>!x);if(i>=0)pos[i]=k}}
+// all combos
+const COMBOS=[];
+for(let n=1;n<=8;n++)COMBOS.push({cards:['b','r','y'].map(c=>id(c,n)),p:(n+1)*10,name:`Trojice ${n}`});
+for(let s=1;s<=6;s++){
+  COLS.forEach(([c])=>COMBOS.push({cards:[0,1,2].map(i=>id(c,s+i)),p:(s+4)*10,name:`Postupka ${s}-${s+1}-${s+2} v barvě`}));
+  // mixed: every color triple not all equal
+  for(const a of 'bry')for(const b of 'bry')for(const d of 'bry'){if(a===b&&b===d)continue;COMBOS.push({cards:[id(a,s),id(b,s+1),id(d,s+2)],p:s*10,name:`Postupka ${s}-${s+1}-${s+2} mix`})}
+}
+COMBOS.sort((x,y)=>y.p-x.p);
+const Cn=(n,k)=>{if(k<0||k>n)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
+const pAll=(m,D,K)=>m===0?1:(K<m||D<m)?0:Cn(D-m,K-m)/Cn(D,K);
+const lbl=k=>`<span class="k ${k[0]}">${k[1]}</span>`;
+const $=i=>document.getElementById(i);
+const cur=()=>({st,pts,hist,log,deck,slot,pos,hints,moves,badTries,deck0,daily,advScore,advTrace});
+function dump(){const S={...slots,[mode]:cur()},r=S.real||{};return {st:r.st,pts:r.pts,hist:r.hist,log:r.log,train:S.train||null,mode,games,ui}}
+function applySlot(x){st=x.st;pts=x.pts||0;hist=x.hist||[];log=x.log||[];deck=x.deck||[];slot=x.slot||[];pos=x.pos||[null,null,null,null,null];hints=x.hints||0;moves=x.moves||[];badTries=x.badTries||0;deck0=x.deck0||null;daily=x.daily||null;advScore=x.advScore??null;advTrace=x.advTrace||null;if(advTrace==null)advScore=null}
+function restore(d){if(!d)return false;games=d.games||[];ui={...ui,...(d.ui||{})};if(LANGS.includes(ui.lang))lang=ui.lang;slots={};if(d.st)slots.real={st:d.st,pts:d.pts,hist:d.hist,log:d.log};if(d.train&&d.train.st)slots.train=d.train;mode=d.mode==='train'&&slots.train?'train':'real';if(slots[mode])applySlot(slots[mode]);else fresh();return true}
+function save(){try{localStorage.setItem('okey1',JSON.stringify(dump()))}catch(e){}}
+function load(){try{return restore(JSON.parse(localStorage.getItem('okey1')))}catch(e){}return false}
+function planFor(S,P,D){const alive=COMBOS.filter(c=>c.cards.every(x=>S[x]<2)).map(c=>({c,m:c.cards.filter(x=>S[x]===0).length}));
+  const need=[300-P,400-P],res=[null,null];let nodes=0,maxP=0;const used=new Set(),set=[];
+  const dfs=(i,p,m)=>{if(++nodes>80000)return;if(p>maxP)maxP=p;
+    need.forEach((nd,j)=>{if(nd>0&&p>=nd){const r=res[j];if(!r||m<r.m||(m===r.m&&p>r.p))res[j]={set:set.slice(),m,p}}});
+    if(set.length>=8)return;
+    for(let k=i;k<alive.length;k++){const a=alive[k];if(m+a.m>D||a.c.cards.some(x=>used.has(x)))continue;a.c.cards.forEach(x=>used.add(x));set.push(a);dfs(k+1,p+a.c.p,m+a.m);set.pop();a.c.cards.forEach(x=>used.delete(x))}};
+  dfs(0,0,0);return {res,maxP}}
+const deckSize=S=>ALL.filter(k=>S[k]===0).length;
+// losing check: which chests become unreachable by discarding k
+function reach(S,P){const r=planFor(S,P,deckSize(S)).res;return [P>=300||!!r[0],P>=400||!!r[1]]}
+// is there another move (draw, play, other discard) that keeps chest j reachable?
+function altKeeps(j,exceptK){const hand=ALL.filter(k=>st[k]===1),D=deckSize(st);if(hand.length<5&&D>0)return true;
+  for(const c of COMBOS)if(c.cards.every(x=>st[x]===1)){const S={...st};c.cards.forEach(x=>S[x]=3);if(reach(S,pts+c.p)[j])return true}
+  for(const k2 of hand){if(k2===exceptK)continue;const S={...st};S[k2]=2;if(reach(S,pts)[j])return true}return false}
+function wouldLose(k){const D=deckSize(st),a=planFor(st,pts,D),S={...st};S[k]=2;const b=planFor(S,pts,D-(st[k]===0?1:0));
+  return [['stříbrnou',0,300],['zlatou',1,400]].filter(([n,j,th])=>pts<th&&a.res[j]&&!b.res[j]&&altKeeps(j,k)).map(x=>t(x[0]))}
+// Monte Carlo
+const IDX={};ALL.forEach((k,i)=>IDX[k]=i);
+const CI=COMBOS.map(c=>({a:c.cards.map(k=>IDX[k]),p:c.p}));
+function playOut(S,deck,P,Kset,tr){const pT=[0,0,0,0];let h=0;for(let i=0;i<24;i++)if(S[i]===1)h++;
+  const fut=S=>{let b1=null,e1=0;const L=[];for(const c of CI){const a=c.a;let m=0,h=0,dead=false;for(let q=0;q<3;q++){const v=S[a[q]];if(v===2){dead=true;break}if(v===1)h++;else m++}if(dead||!h)continue;const ev=pT[m]*c.p;if(ev>0)L.push([ev,a])}
+    let top=null;for(const x of L)if(!top||x[0]>top[0])top=x;if(!top)return 0;let sec=0;for(const x of L){if(x[0]<=sec||x===top)continue;const a=x[1];if(a.some(i=>top[1].includes(i)))continue;sec=x[0]}return top[0]+sec};
+    for(let g=0;g<60;g++){while(h<5&&deck.length){const q=deck.pop();S[q]=1;h++;tr&&tr.push({t:'draw',k:ALL[q]})}
+      const D=deck.length,K=Math.min(D,Kset);for(let m=0;m<4;m++)pT[m]=pAll(m,D,K);
+      let best=null,bv=-1;
+      for(const c of CI){const a=c.a;if(S[a[0]]!==1||S[a[1]]!==1||S[a[2]]!==1)continue;S[a[0]]=S[a[1]]=S[a[2]]=2;const v=c.p+fut(S);S[a[0]]=S[a[1]]=S[a[2]]=1;if(v>bv){bv=v;best=['p',c]}}
+      if(D>0)for(let i=0;i<24;i++){if(S[i]!==1)continue;S[i]=2;const v=fut(S);S[i]=1;if(v>bv){bv=v;best=['d',i]}}
+      if(!best)break;
+      if(best[0]==='p'){for(const i of best[1].a)S[i]=2;h-=3;P+=best[1].p;tr&&tr.push({t:'play',a:best[1].a.map(i=>ALL[i]),p:best[1].p,P})}else{S[best[1]]=2;h--;tr&&tr.push({t:'disc',k:ALL[best[1]]})}}
+  return P}
+function simulate(N,Kset){const base=ALL.map(k=>st[k]===1?1:st[k]>=2?2:0);let sv=0,gd=0,sum=0;
+  for(let n=0;n<N;n++){const S=Int8Array.from(base),deck=[];for(let i=0;i<24;i++)if(S[i]===0)deck.push(i);shuffle(deck);const P=playOut(S,deck,pts,Kset);sum+=P;if(P>=300)sv++;if(P>=400)gd++}
+  return {sv:sv/N,gd:gd/N,avg:sum/N}}
+function simDeck(order){return playOut(new Int8Array(24),order.map(k=>IDX[k]),0,KH)}
+const toArr=o=>Int8Array.from(ALL.map(k=>o[k]===1?1:o[k]>=2?2:0));
+function mcEvalAll(S,P,O,N,seed){const unk=[];for(let i=0;i<24;i++)if(S[i]===0)unk.push(i);const rnd=seed?seeded(seed):Math.random,ords=[];for(let n=0;n<N;n++)ords.push(shuffle(unk.slice(),rnd));
+  for(const o of O){let sum=0;for(const ord of ords){const S2=Int8Array.from(S);let P2=P;if(o.t==='play'){for(const i of o.a)S2[i]=2;P2+=o.p}else if(o.t==='disc')S2[o.i]=2;sum+=playOut(S2,ord.slice(),P2,KH)}o.m=sum/N}return O}
+function mcGame(order,N){return mcGameIdx(new Int8Array(24),order.map(k=>IDX[k]),0,N)}
+function mcGameIdx(S,deck,P,N){const tr=[];let h=0;for(let i=0;i<24;i++)if(S[i]===1)h++;
+  for(let g=0;g<60;g++){while(h<5&&deck.length){const q=deck.pop();S[q]=1;h++;tr.push({t:'draw',k:ALL[q]})}
+    const O=[];for(const c of CI){const a=c.a;if(S[a[0]]===1&&S[a[1]]===1&&S[a[2]]===1)O.push({t:'play',a,p:c.p})}
+    if(deck.length)for(let i=0;i<24;i++)if(S[i]===1)O.push({t:'disc',i});
+    if(!O.length)break;let best=O[0];if(O.length>1){mcEvalAll(S,P,O,N);const sk=o=>o.m+(o.t==='play'?3:0);for(const o of O)if(sk(o)>sk(best))best=o}
+    if(best.t==='play'){for(const i of best.a)S[i]=2;h-=3;P+=best.p;tr.push({t:'play',a:best.a.map(i=>ALL[i]),p:best.p,P})}else{S[best.i]=2;h--;tr.push({t:'disc',k:ALL[best.i]})}}
+  return {P,tr}}
+function advFrames(tr,P){const F=[];let pos=[null,null,null,null,null],drawn=[],pts=0;
+  for(const s of tr){if(s.t==='draw'){pos[pos.findIndex(x=>!x)]=s.k;drawn.push(s.k);continue}
+    const pre=drawn.length?t('Dobral {0}.',drawn.map(lbl).join(' '))+' ':'';drawn=[];
+    if(s.t==='play'){F.push({pos:pos.slice(),hl:s.a,cls:'hl',msg:pre+t('Zahrál {0} za <b>{1} b.</b>',s.a.map(lbl).join(' '),s.p),P:pts});pts=s.P;pos=pos.map(x=>s.a.includes(x)?null:x)}
+    else{F.push({pos:pos.slice(),hl:[s.k],cls:'hlx',msg:pre+t('Vyhodil {0}.',lbl(s.k)),P:pts});pos=pos.map(x=>x===s.k?null:x)}}
+  F.push({pos,hl:[],cls:'',msg:t('Konec hry: rádce má <b>{0} b.</b>',P),P});return F}
+let AV={F:null,i:0,t:0};
+function avShow(){const {F,i}=AV,f=F[i];$('avStep').textContent=t('Krok {0} z {1}',i+1,F.length);$('avPts').textContent=f.P+' '+t('b.');
+  $('avRow').innerHTML=f.pos.map(k=>k?`<span class="c ${k[0]} hand${f.hl.includes(k)?' '+f.cls:''}">${k[1]}</span>`:'<div class="ph"></div>').join('');
+  $('avMsg').innerHTML=f.msg;$('avPrev').disabled=i===0;$('avNext').disabled=i===F.length-1}
+const avStop=()=>{clearInterval(AV.t);AV.t=0;$('avPlay').textContent=t('Přehrát')};
+let cpT=0,simT=0,mcT=0,mcSig='',mcNow=null,oddsT=0;
+const csT=c=>c.cards.map(lbl).join(' ');
+function evalOpts(){const hand=ALL.filter(k=>st[k]===1),nh=hand.length,D=ALL.filter(k=>st[k]===0).length,K=Math.min(D,KH);
+  const fut=S=>{const L=[];for(const c of COMBOS){if(c.cards.some(x=>S[x]>=2)||!c.cards.some(x=>S[x]===1))continue;const m=c.cards.filter(x=>S[x]===0).length,ev=pAll(m,D,K)*c.p;if(ev>0)L.push({ev,c})}L.sort((x,y)=>y.ev-x.ev);if(!L[0])return 0;const o=L.find(x=>!x.c.cards.some(k=>L[0].c.cards.includes(k)));return L[0].ev+(o?o.ev:0)};
+  const O=[];COMBOS.filter(c=>c.cards.every(x=>st[x]===1)).forEach(c=>{const S={...st};c.cards.forEach(x=>S[x]=3);O.push({t:'play',c,v:c.p+fut(S)})});
+  if(D>0&&nh<5)O.push({t:'wait',v:fut(st)});
+  if(D>0)hand.forEach(k=>{const S={...st};S[k]=2;O.push({t:'disc',k,v:fut(S)})});
+  return O.sort((a,b)=>b.v-a.v)}
+const descO=o=>o.t==='play'?{t:'play',c:o.c.cards,p:o.c.p}:o.t==='disc'?{t:'disc',k:o.k}:{t:'wait'};
+const fmtD=x=>typeof x==='string'?x:x.t==='play'?t('zahrát {0} ({1} b.)',x.c.map(lbl).join(' '),x.p):x.t==='disc'?t('vyhodit {0}',lbl(x.k)):t('dobrat kartu');
+function recMove(kind,arg){if(mode!=='train')return;const O=evalOpts();if(!O.length)return;const best=O[0];
+  const me=kind==='play'?O.find(o=>o.t==='play'&&o.c.cards.every(x=>arg.cards.includes(x))):kind==='disc'?O.find(o=>o.t==='disc'&&o.k===arg):O.find(o=>o.t==='wait');if(!me)return;
+  const mv={kind,me:descO(me),best:descO(best),bt:best.t,v:me.v,bv:best.v,loss:Math.max(0,best.v-me.v),pc:best.t==='play'?best.c.p:0,mp:kind==='play'?arg.p:0};moves.push(mv);
+  const S=toArr(st),P0=pts,O2=O.map(o=>o.t==='play'?{t:'play',a:o.c.cards.map(k=>IDX[k]),p:o.c.p,ref:o}:o.t==='disc'?{t:'disc',i:IDX[o.k],ref:o}:{t:'wait',ref:o});
+  mvQ.push(()=>{mcEvalAll(S,P0,O2,120,S.join('')+'|'+P0);let b=O2[0];for(const x of O2)if(x.m>b.m)b=x;const mine=O2.find(x=>x.ref===me);if(!mine)return;
+    Object.assign(mv,{best:descO(b.ref),bt:b.ref.t,v:mine.m,bv:b.m,loss:Math.max(0,b.m-mine.m),pc:b.ref.t==='play'?b.ref.c.p:0,mc:1})});
+  runQ()}
+let qT=0;function runQ(){if(qT)return;qT=setTimeout(function step(){const f=mvQ.shift();if(f)f();if(mvQ.length)qT=setTimeout(step,20);else{qT=0;if(mode==='train'&&$('review').innerHTML)render()}},40)}
+function errBlock(G){const E=G.filter(g=>'err' in g);if(!E.length)return mode==='train'?'<p class="tip">'+t('Chyby se začnou počítat od další dohrané tréninkové hry.')+'</p>':'';
+  const tot=E.reduce((a,g)=>a+g.err,0),cat={e:0,l:0,w:0,x:0};E.forEach(g=>{for(const k in cat)cat[k]+=(g.cat&&g.cat[k])||0});const top=Object.entries(cat).sort((a,b)=>b[1]-a[1])[0];
+  const l5=E.slice(0,5),p5=E.slice(5,10),avg=a=>a.length?a.reduce((x,g)=>x+g.err,0)/a.length:0,trend=p5.length?(avg(l5)<avg(p5)?' ▲ '+t('zlepšuješ se'):avg(l5)>avg(p5)?' ▼ '+t('víc chyb než dřív'):''):'';
+  const hist=E.filter(g=>g.err).slice(0,20).map(g=>`<details class="eg"><summary>${g.d} · ${g.pts} ${t('b.')} · ${t(g.err===1?'{0} chyba':g.err<5?'{0} chyby':'{0} chyb',g.err)} (−${g.lost||0} ${t('b.')})</summary><ol>${(g.mist||[]).map(m=>`<li>${t('Tah {0}: zvolil jsi {1}, lepší bylo {2} (+{3} b.)',m.n,fmtD(m.me),fmtD(m.best),m.loss)}</li>`).join('')}</ol></details>`).join('');
+  return `<div class="tiles" style="margin-top:12px"><div><b>${tot}</b><small>${t(E.length===1?'chyb za {0} hru':E.length<5?'chyb za {0} hry':'chyb za {0} her',E.length)}</small></div><div><b>${(tot/E.length).toFixed(1)}</b><small>${t('chyb na hru')}${trend}</small></div></div>
+  ${top&&top[1]?`<p class="tip" style="margin:0 0 8px">${t('Nejčastější chyba:')} <b style="color:var(--ink)">${t(CATN[top[0]])}</b> (${top[1]}×)</p>`:''}
+  ${hist?`<details class="eg"><summary><b>${t('Historie chyb')}</b></summary>${hist}</details>`:'<p class="tip good">'+t('Zatím žádná chyba, paráda.')+'</p>'}`}
+function analyze(){const M=moves.map((m,i)=>({...m,n:i+1})),bad=M.filter(m=>m.loss>5);
+  const early=bad.filter(m=>m.kind==='play'&&m.bt!=='play'),late=bad.filter(m=>m.kind!=='play'&&m.bt==='play'),wrong=bad.filter(m=>m.kind==='disc'&&m.bt==='disc'),waste=bad.filter(m=>m.kind==='disc'&&m.bt==='wait');
+  return {M,bad,early,late,wrong,waste,lost:Math.round(bad.reduce((a,m)=>a+m.loss,0))}}
+const CATN={e:'hraješ kombinace moc brzy',l:'čekáš moc dlouho na velké kombinace',w:'vyhazuješ špatnou kartu',x:'vyhazuješ, i když stačí dobrat'};
+function buildReview(){if(!moves.length)return '';const {M,bad,early,late,wrong,waste,lost}=analyze();
+  let style;if(!bad.length)style='<span class="good">'+t('Výborně, hrál jsi skoro přesně podle rádce.')+'</span>';
+  else if(wrong.length+waste.length>Math.max(early.length,late.length))style=t('Tempo hry máš v pořádku, body ti utíkají hlavně <b>při výběru, kterou kartu vyhodit</b>. Vyhazuj karty, které už nejdou do žádné dobré kombinace.');
+  else if(early.length>late.length)style=t('Hraješ spíš <b>pasivně, na jistotu</b>: bereš malé kombinace hned, i když se vyplatilo chvíli počkat na větší.');
+  else if(late.length>early.length)style=t('Hraješ spíš <b>agresivně</b>: držíš karty na velké kombinace, i když byla jistá kombinace na stole lepší volba.');
+  else if(wrong.length+waste.length)style=t('Tempo hry máš vyvážené, body ti utíkají hlavně <b>při výběru, kterou kartu vyhodit</b>.');
+  else style=t('Hraješ vyváženě, jen pár tahů šlo zahrát lépe.');
+  const why=m=>m.kind==='play'&&m.bt==='play'?t('Z karet na stole šla složit kombinace za víc bodů, nebo taková, po které ti zbydou lepší karty.'):m.kind==='play'&&m.bt!=='play'?t('Čekáním na chybějící kartu sis v průměru mohl přijít na víc bodů, než kolik dala tahle kombinace.'):m.kind!=='play'&&m.bt==='play'?t('Jistých {0} b. na stole bylo víc, než kolik v průměru vynese čekání na lepší kombinaci.',m.pc):m.kind==='disc'&&m.bt==='wait'?t('Na stole bylo volné místo, stačilo dobrat a nic nevyhazovat.'):m.kind==='disc'?t('Vyhozená karta ti ještě mohla pomoct víc než ta doporučená, která do dobrých kombinací skoro nešla.'):'';
+  const top=bad.slice().sort((a,b)=>b.loss-a.loss).slice(0,3);
+  return `<h3>${t('Rozbor hry')}</h3><div>${t('{0} tahů, {1} podle rádce',M.length,M.length-bad.length)}${bad.length?t(', {0}× šlo zahrát lépe (odhadem −{1} b.)',bad.length,lost):''}.${badTries?' '+t('Neplatná kombinace ve slotech: {0}×.',badTries):''}${hints?' '+t('Nápověda: {0}×.',hints):''}</div>
+  <p class="style">${style}</p>${top.length?`<div class="why">${t('V tu chvíli jsi to vědět nemusel, ale tyhle tahy stály nejvíc:')}</div><ol>${top.map(m=>`<li>${t('<b>Tah {0}:</b> zvolil jsi {1}, lepší bylo {2} (+{3} b. v průměru).',m.n,fmtD(m.me),fmtD(m.best),m.loss.toFixed(1))}<br><span class="why">${why(m)}</span></li>`).join('')}</ol>`:''}`}
+const KH=10; // look-ahead tested by simulation: 10 draws scored best
+function bestHand(){const h=ALL.filter(k=>st[k]===1);return COMBOS.find(c=>c.cards.every(k=>h.includes(k)))}
+function render(){
+  if(mode==='train')fixPos();
+  const T=mode==='train';document.body.classList.toggle('train',T);document.body.classList.toggle('compact',!!ui.compact);const B=T&&ui.tsub==='metin';document.body.classList.toggle('tm',B);document.body.classList.toggle('noadv',T&&(B||!!ui.noadv));slot=slot.filter(k=>st[k]===1);
+  $('mReal').setAttribute('aria-pressed',!T);$('mTrain').setAttribute('aria-pressed',T);$('mAdv').hidden=!T||B;$('mSubA').hidden=$('mSubB').hidden=!T;$('mSubA').setAttribute('aria-pressed',T&&!B);$('mSubB').setAttribute('aria-pressed',B);$('mAdv').setAttribute('aria-pressed',!!ui.noadv);$('mCompact').setAttribute('aria-pressed',!!ui.compact);$('mSound').setAttribute('aria-pressed',!!ui.sound);
+  $('help').textContent=T?t('Pravé tlačítko na kartě na stole (na mobilu podržení) = přesunout do slotu Kombinace. Levé = vyhodit. Ťuknutím na kartu ve slotu ji vrátíš. Když dáš do slotů 3 karty a je to kombinace, zezelenají a připíšou se body, jinak se vrátí nahoru. Novou kartu si dobereš ťuknutím na balíček.'):t('Ťukni na kartu: 1× = na stole (žlutá), 2× = vyhozená (černá), 3× = použitá v kombinaci (zelená), 4× = zpět do balíčku. Pravé tlačítko (na mobilu podržení) = rovnou zelená. Tlačítko Zahrát označí karty zeleně samo.');
+  $('grid').innerHTML=COLS.map(([c,nm0])=>{const nm=t(nm0);return `<div class="row" role="group" aria-label="${nm}">${[1,2,3,4,5,6,7,8].map(n=>{const k=id(c,n),s=st[k];return `<button class="c ${c} ${['','hand','disc','done'][s]||''}${prevSt&&prevSt[k]!==s?' pop':''}${slot.includes(k)?' insl':''}" data-k="${k}" aria-label="${nm} ${n}, ${t(['v balíčku','na stole','vyhozená','použitá'][s])}">${n}</button>`}).join('')}</div>`}).join('');
+  const nh=ALL.filter(k=>st[k]===1).length,nd=ALL.filter(k=>st[k]===2).length,nu=nd+ALL.filter(k=>st[k]===3).length;
+  $('nHand').textContent=nh;$('nDeck').textContent=24-nh-nu;$('nDisc').textContent=nd;$('nUsed').textContent=nu-nd;
+  {const B=kb();$('keysLine').innerHTML=t('Klávesnice: {0}–{1} vyber kartu, {2} do slotu, {3} vyhodit, {4} dobrat, {5} nápověda, {6} zpět',...[B.s1,B.s5,B.slot,B.disc,B.draw,B.hint].map(x=>`<kbd>${kn(x)}</kbd>`),'<kbd>Ctrl+Z</kbd>');
+   $('kbList').innerHTML=Object.keys(KDEF).map(a=>`<div class="kbrow"><span>${t(KNAME[a])}</span><button data-a="${a}" class="${capK===a?'cap':''}">${capK===a?t('Stiskni klávesu…'):kn(B[a])}</button></div>`).join('')}
+  $('chestplan').classList.toggle('nopath',!ui.paths);$('pathMore').textContent=ui.paths?t('Skrýt cesty'):t('Ukázat nejsnazší cesty');
+  $('pts').textContent=pts;prevSt={...st};
+  if(lastPts!==null&&pts>lastPts){const el=$('pts');el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');const pl=document.createElement('span');pl.className='plus';pl.textContent='+'+(pts-lastPts);el.closest('header').appendChild(pl);setTimeout(()=>pl.remove(),1200)}
+  lastPts=pts;
+  $('chest').textContent=pts>=400?t('zlatá truhla'):pts>=300?t('stříbrná truhla'):t('bronzová, do stříbrné chybí {0}',300-pts);
+  $('fill').style.width=Math.min(100,pts/450*100)+'%';
+  const b=bestHand();
+  $('best').innerHTML=b?`${b.cards.map(lbl).join(' ')} → <span class="p">${b.p} ${t('b.')}</span>`:(nh?t('Zatím žádná kombinace.'):t('Vyber karty, které máš na stole.'));
+  $('play').disabled=!b;$('undo').disabled=!hist.length;
+  $('tip').textContent=!b&&nh>=5?t('Na stole je 5 karet bez kombinace: vyhoď tu, která už nejde do žádné z kombinací vpravo (označ ji jako vyhozenou).'):b&&b.p<30&&nh<5?t('Tahle kombinace má málo bodů. Pokud máš místo na stole, zkus počkat na lepší.'):'';
+  const hand=ALL.filter(k=>st[k]===1),D=24-nh-nu,K=Math.min(D,KH);
+  const rows=hand.map(k=>{let best={ev:0,p:0,c:null};for(const c of COMBOS){if(!c.cards.includes(k)||c.cards.some(x=>st[x]>=2))continue;const m=c.cards.filter(x=>st[x]===0).length,pr=pAll(m,D,K),ev=pr*c.p;if(ev>best.ev||(ev===best.ev&&best.c&&c.p>best.c.p)||(!best.c&&ev>=best.ev))best={ev,p:pr,c}}return {k,...best}}).sort((a,b)=>a.ev-b.ev);
+  const fut=S=>{const L=[];for(const c of COMBOS){if(c.cards.some(x=>S[x]>=2)||!c.cards.some(x=>S[x]===1))continue;const m=c.cards.filter(x=>S[x]===0).length,pr=pAll(m,D,K),ev=pr*c.p;if(ev>0)L.push({ev,pr,c})}L.sort((x,y)=>y.ev-x.ev);const f=L[0]?{...L[0]}:{ev:0,pr:0,c:null};if(L[0]){const o=L.find(x=>!x.c.cards.some(k=>L[0].c.cards.includes(k)));if(o){f.ev+=o.ev;f.c2=o}}return f};
+  const cs=c=>c.cards.map(lbl).join(' ');
+  const aim=f=>f.c?t('míříš na {0} za {1} b. (šance {2} %)',cs(f.c),f.c.p,Math.round(f.pr*100))+(f.c2?t(' a {0} za {1} b. ({2} %)',cs(f.c2.c),f.c2.c.p,Math.round(f.c2.pr*100)):''):'';
+  const opts=[];
+  COMBOS.filter(c=>c.cards.every(x=>st[x]===1)).forEach(c=>{const S={...st};c.cards.forEach(x=>S[x]=3);const f=fut(S);opts.push({t:'play',c,f,v:c.p+f.ev})});
+  if(D>0){if(nh<5){const f=fut(st);opts.push({t:'wait',f,v:f.ev})}
+  hand.forEach(k=>{const S={...st};S[k]=2;const f=fut(S);opts.push({t:'disc',k,f,v:f.ev})})}
+  opts.sort((a,b)=>b.v-a.v);curOpts=opts;
+  const txt=o=>o.t==='play'?t('Zahraj {0} za {1} b.',cs(o.c),o.c.p)+(o.f.c?t(', pak {0}',aim(o.f)):''):o.t==='wait'?t('Zatím nehraj, dober karty')+(o.f.c?' – '+aim(o.f):''):t('Vyhoď {0}',lbl(o.k))+(o.f.c?' – '+aim(o.f):'');
+  curTop=opts[0]?{o:opts[0],html:txt(opts[0])}:null;
+  const over=D===0&&!opts.length&&(nh+nu)>0;
+  if(T){const H=hintShow&&hintShow.o,hcls=k=>!H?'':H.t==='play'&&H.c.cards.includes(k)?' hl':H.t==='disc'&&H.k===k?' hlx':'';
+    const cardB=(k,extra)=>`<button class="c ${k[0]} hand${prevSt&&prevSt[k]!==st[k]?' pop':''}${hcls(k)}" ${extra} aria-label="${colN(k[0])} ${k[1]}">${k[1]}</button>`;
+    $('mtop').innerHTML=pos.map((k,i)=>k&&!slot.includes(k)?cardB(k,`data-t="${k}" data-p="${i}"`).replace('class="c ',`class="c ${selP===i?'sel ':''}`):'<div class="ph"></div>').join('');
+    const canDraw=D>0&&nh<5&&pos.some(x=>!x);$('pile').disabled=!canDraw;$('pile').classList.toggle('hint',canDraw&&(!hintShow||hintShow.o.t==='wait'));$('hintN').textContent=hints?' '+t('použito {0}×',hints):'';$('hintBtn').disabled=over||!curTop;
+    $('slots').innerHTML=[0,1,2].map(i=>slot[i]?cardB(slot[i],`data-s="${slot[i]}"`):'<div class="ph"></div>').join('');
+    $('pileN').textContent=D;
+    $('review').innerHTML=over?buildReview()+(deck0?(a=>`<p class="style" style="margin-bottom:0">${t('<b>Rádce vs. ty:</b> rádce by ze stejného balíčku udělal <b>{0} b.</b>',a)} ${pts>a?'<span class="good">'+t('Porazil jsi ho!')+'</span>':pts===a?t('Remíza s rádcem.'):t('Ty máš {0} b., takže {1}.',pts,a-pts<=30?t('skoro stejně'):t('o {0} b. méně',a-pts))}</p>`)(advOf()):''):'';
+    if(over&&!$('review').dataset.done){$('review').dataset.done=1;snd('end')}if(!over)delete $('review').dataset.done;
+    $('endBtns').hidden=!(over&&deck0);if(!over&&!$('avBox').hidden){avStop();$('avBox').hidden=true}
+    document.querySelector('.trainbar').textContent=daily?t('Denní výzva {0}.',daily.split('-').reverse().slice(0,2).join('. '))+(ui.daily&&ui.daily[daily]?' '+t('Tvůj rekord: {0} b.',ui.daily[daily]):''):t('Trénink: náhodně zamíchaný balíček.');
+    if(over)$('slotTip').innerHTML=t('<b>Konec hry: {0} b. ({1}).</b> Stiskni Nová hra.',pts,t(pts>=400?'zlatá truhla':pts>=300?'stříbrná truhla':'bronzová truhla')).replace('<b>','<b style="color:var(--acc)">');
+    else if(!$('slotTip').dataset.keep)$('slotTip').textContent=(nh<5&&D>0)?t('Máš volné místo, ťukni na balíček a dober si kartu.'):B?t('Pamatuj si, co už odešlo. Pravé tlačítko = do slotu, levé = vyhodit.'):'';
+    delete $('slotTip').dataset.keep}
+  const drawAdv=()=>{if(over){const ch=t(pts>=400?'zlatá truhla':pts>=300?'stříbrná truhla':'bronzová truhla');$('advice').innerHTML=t('Konec hry. Balíček je prázdný a na stole už nic nejde zahrát.<br>Výsledek: <span class="p">{0} b.</span> ({1}). Ve hře klikni na Konec a tady na Nová hra, ať se výsledek uloží.',pts,ch);$('opts').innerHTML='';$('disc').innerHTML=''}
+  else if(!hand.length){$('advice').textContent=t('Vyber karty na stole.');$('opts').innerHTML=''}
+  else{const top=opts[0],bp=opts.find(o=>o.t==='play');
+    let warn='';if(top&&top.t!=='play'&&bp)warn=`<br><span class="need" style="font-size:14px">${t('Hotová kombinace {0} dá jen {1} b.',cs(bp.c),bp.c.p)} ${top.m!=null&&bp.m!=null?t('Čekáním skončíš průměrně na {0} b., se zahráním na {1} b.',Math.round(top.m),Math.round(bp.m)):t('Čekáním máš očekávaně {0} b.',top.v.toFixed(1))} ${t('Proto ji zatím nehraj.')}</span>`;
+    $('advice').innerHTML=top?txt(top)+warn:t('Nic rozumného nejde.');
+    const n=opts.length,stxt=o=>o.t==='play'?t('Zahraj {0} za {1} b.',cs(o.c),o.c.p):o.t==='wait'?t('Zatím nehraj, dober karty'):t('Vyhoď {0}',lbl(o.k)),showAll=ui.allOpts||n<=4,vis=i=>showAll||i<3||i===n-1;
+    $('optsMore').hidden=n<=4;$('optsMore').textContent=ui.allOpts?t('Méně'):t('Zobrazit všechny tahy ({0})',n);
+    $('opts').innerHTML=n>=1?opts.map((o,i)=>{if(!vis(i))return i===3?'<li class="need" style="justify-content:center;border:0">…</li>':'';const best=n>1&&i===0,worst=n>1&&i===n-1;return `<li ${o.t==='wait'?'':`data-i="${i}" role="button" tabindex="0" title="${t('Ťukni a označí se to v poli')}"`} style="cursor:${o.t==='wait'?'default':'pointer'};${best?'background:rgba(47,191,95,.25);':worst?'background:rgba(216,57,58,.25);':''}border-radius:8px;padding:6px 8px"><span><b style="display:inline-block;min-width:1.6em">${i+1}.</b>${best?'<b style="color:#7dffa8">'+t('Nejlepší:')+'</b> ':worst?'<b style="color:#ff9b9b">'+t('Nejhorší:')+'</b> ':''}${txt(o)}</span><span class="p">${o.m!=null?'≈'+Math.round(o.m)+' '+t('b.'):o.v.toFixed(1)}</span></li>`}).join(''):'';}};
+  drawAdv();
+  clearTimeout(mcT);const sig=JSON.stringify(st)+'|'+pts;mcSig=sig;
+  const refine=()=>{if(mcSig!==sig||opts.refined)return;opts.refined=1;const O=opts.map(o=>o.t==='play'?{t:'play',a:o.c.cards.map(k=>IDX[k]),p:o.c.p,ref:o}:o.t==='disc'?{t:'disc',i:IDX[o.k],ref:o}:{t:'wait',ref:o});const SA=toArr(st);mcEvalAll(SA,pts,O,120,SA.join('')+'|'+pts);O.forEach(x=>x.ref.m=x.m);const sk=o=>o.m+(o.t==='play'?3:0);opts.sort((a,b)=>sk(b)-sk(a));curOpts=opts;curTop=opts[0]?{o:opts[0],html:txt(opts[0])}:null;drawAdv()};
+  mcNow=(!over&&opts.length>1)?refine:null;if(mcNow)mcT=setTimeout(refine,60);
+  {const {res,maxP}=planFor(st,pts,D);
+   const card=x=>st[x]===1?lbl(x):`<span style="opacity:.55;text-decoration:underline dashed">${lbl(x)}</span>`;
+   const plan=r=>r.set.map(a=>`${a.c.cards.map(card).join(' ')} (${a.c.p})`).join(' + ');
+   const line=(nm,j,th)=>pts>=th?`<li id="cp${j}"><span>${nm} (${th})</span><span class="p">✓ ${t('máš')}</span></li>`:res[j]?`<li id="cp${j}" style="display:block"><b>${nm} (${th})</b>: <span class="path">${t('chybí {0} b. Nejsnazší cesta:',th-pts)} ${plan(res[j])} </span><span class="short">${t('chybí {0} b.',th-pts)} </span><span class="need">– ${t(res[j].m===1?'potřebuješ dobrat {0} kartu':res[j].m<5&&res[j].m?'potřebuješ dobrat {0} karty':'potřebuješ dobrat {0} karet',res[j].m)}</span></li>`:`<li><span>${nm} (${th})</span><span class="p" style="color:#ff9b9b">${t('už nejde')}</span></li>`;
+   $('chestplan').innerHTML=over?'':line(t('Stříbrná'),0,300)+line(t('Zlatá'),1,400)+`<li class="path"><span>${t('Maximum, které ještě jde: {0} b.',pts+maxP)}</span><span class="p">+${maxP}</span></li><li class="need path" style="display:block;border:0">${t('Podtržené karty ti ještě chybí (jsou v balíčku). Vyhozením karty z plánu si cestu zavřeš.')}</li>`;
+   clearTimeout(cpT);const hasPlay=COMBOS.some(c=>c.cards.every(x=>st[x]===1)),sigC=JSON.stringify(st)+pts;
+   if(!over&&nh>=5&&D>0&&!hasPlay&&[0,1].some(j=>res[j]&&pts<[300,400][j]))cpT=setTimeout(()=>{if(sigC!==JSON.stringify(st)+pts)return;
+     [0,1].forEach(j=>{if(!res[j]||pts>=[300,400][j]||altKeeps(j,null))return;const el=$('cp'+j);if(el)el.outerHTML=`<li id="cp${j}" style="display:block"><b>${j?t('Zlatá')+' (400)':t('Stříbrná')+' (300)'}</b>: <span style="color:#ff9b9b">${t('už nejde')}.</span> <span class="need">${t('Na stole není kombinace a vyhodit nějakou kartu musíš, a každé vyhození tuhle cestu zavře. Nic jsi nezkazil, jen to tentokrát nevyšlo.')}</span></li>`})},150);}
+  if(!over)$('disc').innerHTML=rows.map(r=>`<li><span>${lbl(r.k)} ${r.c?`<span class="need">→ ${r.c.cards.map(lbl).join(' ')} (${r.c.p} ${t('b.')})</span>`:'<span class="need">'+t('žádná kombinace')+'</span>'}</span><span class="p">${Math.round(r.p*100)} % · ${r.ev.toFixed(1)}</span></li>`).join('');
+  const avail=COMBOS.filter(c=>c.cards.every(k=>st[k]<2)).slice(0,8);
+  $('left').innerHTML=avail.length?avail.map(c=>{const need=c.cards.filter(k=>st[k]===0).length;return `<li><span>${c.cards.map(lbl).join(' ')} <span class="need">${need?t('chybí {0}',need):t('máš vše')}</span></span><span class="p">${c.p}</span></li>`}).join(''):'<li>'+t('Už nic nezbývá.')+'</li>';
+  $('log').innerHTML=log.length?log.map((e,i)=>`<li><span>${i+1}. ${e.c.map(lbl).join(' ')}</span><span class="p">+${e.p}</span></li>`).join('')+`<li><span>${t('Celkem')}</span><span class="p">${pts}</span></li>`:'<li class="empty">'+t('Zatím nic. Zahrané kombinace se zapíšou sem.')+'</li>';
+  const ch=x=>t(x>=400?'zlatá':x>=300?'stříbrná':'bronzová');
+  const GM=games.filter(g=>!!g.t===(mode==='train'));
+  $('games').innerHTML=GM.length?GM.slice(0,20).map(g=>`<li data-gi="${games.indexOf(g)}"><span>${g.d} · ${t('{0} komb.',g.n)} · ${ch(g.pts)}${g.h?' · '+t('{0}× nápověda',g.h):''}${g.dy?' · '+t('denní výzva'):''}${g.ed?' · '+t('upraveno'):''}${g.adv!=null?' · '+t('rádce {0}',g.adv):''}</span><span class="p">${g.pts}<button class="linkb ge" aria-label="${t('Upravit výsledek')}">${t('upravit')}</button></span></li>`).join('')+`<li><span>${t('Průměr')}</span><span class="p">${Math.round(GM.reduce((a,g)=>a+g.pts,0)/GM.length)}</span></li>`:'<li class="empty">'+t('Po stisknutí Nová hra se sem uloží výsledek.')+'</li>';
+  {const G=games.filter(g=>!!g.t===(mode==='train')),N=G.length;if(!N){$('stats').innerHTML='<p class="empty">'+t('Po první dohrané hře (tlačítko Nová hra) se tu objeví tvoje statistiky.')+'</p>'}else{
+    const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0,P=G.map(g=>g.pts),gold=P.filter(x=>x>=400).length,silv=P.filter(x=>x>=300&&x<400).length,br=N-gold-silv;
+    const allC=G.flatMap(g=>g.ps||[]),bestC=allC.length?Math.max(...allC):0,l10=avg(P.slice(0,10));
+    const bar=(nm,c,v)=>`<div><span>${nm}</span><i style="--c:${c};width:${v/N*100}%"></i><span>${Math.round(v/N*100)} %</span></div>`;
+    $('stats').innerHTML=`<p class="tip" style="margin:0">${t(mode==='train'?'Trénink':'Hry v Metinu')}</p><div class="tiles"><div><b>${N}</b><small>${t('odehraných her')}</small></div><div><b>${Math.max(...P)}</b><small>${t('nejlepší výsledek')}</small></div><div><b>${avg(P)}</b><small>${t('průměr všech her')}</small></div><div><b>${l10}</b><small>${t('průměr posledních {0}',Math.min(10,N))}${N>10?' ('+t(l10>=avg(P)?'▲ lepší než celkový':'▼ horší než celkový')+')':''}</small></div><div><b>${(G.reduce((a,g)=>a+(g.n||0),0)/N).toFixed(1)}</b><small>${t('kombinací za hru')}</small></div><div><b>${bestC||'–'}</b><small>${t('nejvyšší kombinace')}</small></div></div>
+    <div class="dist">${bar(t('Zlatá'),'#ffd84a',gold)}${bar(t('Stříbrná'),'#cfd8dc',silv)}${bar(t('Bronzová'),'#c98a4b',br)}</div>${errBlock(G)}`}}
+  clearTimeout(simT);
+  if(over||!(nh+nu)){$('odds').innerHTML=''}else{$('odds').innerHTML='<span>'+t('Počítám šance…')+'</span>';simT=setTimeout(()=>{const r=simulate(300,KH),pc=x=>Math.round(x*100)+' %';
+    const show=(sv,gd,avg,note)=>$('odds').innerHTML=`<span>${t('Stříbrná')}: <b>${pts>=300?'✓':pc(sv)}</b></span><span>${t('Zlatá')}: <b>${pts>=400?'✓':pc(gd)}</b></span><span>${t('Průměrně skončíš na <b>{0} b.</b>',Math.round(avg))}</span>${note?`<span class="why">${note}</span>`:''}`;
+    show(r.sv,r.gd,r.avg,t('zpřesňuji…'));
+    if(document.body.classList.contains('noadv'))return;
+    const sig2=mcSig,base=toArr(st),runs=[];clearTimeout(oddsT);
+    const step=()=>{if(mcSig!==sig2)return;const S=Int8Array.from(base),d=[];for(let i=0;i<24;i++)if(S[i]===0)d.push(i);shuffle(d);runs.push(mcGameIdx(S,d,pts,15).P);
+      const n=runs.length;if(n>=10&&(n%5===0||n===40))show(runs.filter(x=>x>=300).length/n,runs.filter(x=>x>=400).length/n,runs.reduce((a,b)=>a+b,0)/n,n<40?t('zpřesňuji…')+` ${n}/40`:'');
+      if(n<40)oddsT=setTimeout(step,15)};
+    oddsT=setTimeout(step,200)},40)}
+  save();window.claude?.hot?.snapshot?.(()=>dump());
+}
+let pend=null;
+const snap=()=>{hintShow=null;selP=-1;hist.push({st:{...st},pts,ln:log.length,deck:deck.slice(),slot:slot.slice(),pos:pos.slice(),mv:moves.length});if(hist.length>200)hist.shift()};
+const ask=(k,go)=>{const lost=wouldLose(k);if(!lost.length){go();return}pend=go;$('warnTxt').innerHTML=t(lost.length>1?'Pozor: když vyhodíš {0}, už nedosáhneš na stříbrnou ani na zlatou truhlu.':'Pozor: když vyhodíš {0}, už nedosáhneš na {1} truhlu.',lbl(k),lost[0]);$('warn').hidden=false;$('warnNo').focus()};
+$('warnYes').addEventListener('click',()=>{$('warn').hidden=true;const g=pend;pend=null;g&&g()});
+$('warnNo').addEventListener('click',()=>{$('warn').hidden=true;pend=null});
+const advOn=()=>mode==='train'&&ui.tsub!=='metin'&&!ui.noadv;
+const say=(t)=>{const el=$('slotTip');el.innerHTML=t;el.dataset.keep=1};
+const tDiscard=k=>{if(st[k]!==1)return;const go=()=>{snd('disc');snap();recMove('disc',k);slot=slot.filter(x=>x!==k);st[k]=2;render()};advOn()?ask(k,go):go()};
+const tToSlot=k=>{if(st[k]!==1||slot.includes(k))return;if(slot.length>=3)return;snap();slot.push(k);if(slot.length<3)snd('slot');
+  if(slot.length===3){const c=COMBOS.find(c=>c.cards.every(x=>slot.includes(x)));const el=$('slots');
+    if(c){snd('combo');recMove('play',c);pts+=c.p;log.push({c:c.cards,p:c.p});slot.forEach(x=>st[x]=3);slot=[];say(`<b style="color:#7dffa8">${t('Kombinace! +{0} b.',c.p)}</b>`);render();el.classList.remove('ok');void el.offsetWidth;el.classList.add('ok')}
+    else{snd('bad');badTries++;slot=[];say(t('<b>Tohle není kombinace</b>, karty se vrátily nahoru.').replace('<b>','<b style="color:#ff9b9b">'));render();el.classList.remove('bad');void el.offsetWidth;el.classList.add('bad')}
+    return}
+  render()};
+$('hintBtn').addEventListener('click',()=>{if(mcNow){clearTimeout(mcT);mcNow()}if(!curTop)return;hints++;hintShow=curTop;say(`<b style="color:var(--acc)">${t('Nápověda:')}</b> ${curTop.html}`);render()});
+$('pile').addEventListener('click',()=>{if(mode!=='train')return;snap();const n0=moves.length;recMove('wait');if(!drawOne()){hist.pop();moves.length=n0;return}snd('draw');render()});
+$('mtop').addEventListener('click',e=>{const el0=e.target.closest('[data-t]');if(el0)tDiscard(el0.dataset.t)});
+$('mtop').addEventListener('contextmenu',e=>{const el0=e.target.closest('[data-t]');if(!el0)return;e.preventDefault();tToSlot(el0.dataset.t)});
+$('slots').addEventListener('click',e=>{const el0=e.target.closest('[data-s]');if(!el0)return;snap();slot=slot.filter(x=>x!==el0.dataset.s);render()});
+$('slots').addEventListener('contextmenu',e=>e.preventDefault());
+$('grid').addEventListener('click',e=>{const el0=e.target.closest('.c');if(!el0)return;const k=el0.dataset.k;
+  if(mode==='train'){if(st[k]===1){if(slot.includes(k)){snap();slot=slot.filter(x=>x!==k);render()}else tDiscard(k)}else say(t('V tréninku karty přicházejí samy, ťukat jde jen na karty na stole.'));return}
+  const nx=(st[k]===0&&ALL.filter(x=>st[x]===1).length>=5)?2:(st[k]+1)%4;
+  if(nx===2)ask(k,()=>{snap();st[k]=2;render()});else{snap();st[k]=nx;render()}});
+$('play').addEventListener('click',()=>{const b=bestHand();if(!b)return;snd('combo');snap();recMove('play',b);log.push({c:b.cards,p:b.p});b.cards.forEach(k=>st[k]=3);pts+=b.p;render()});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(h){st=h.st;pts=h.pts;if(h.deck)deck=h.deck;slot=h.slot||[];if(h.pos)pos=h.pos;if('mv' in h)moves.length=Math.min(moves.length,h.mv);if('ln' in h)log.length=Math.min(log.length,h.ln);else if(h.play!==0)log.pop()}render()});
+const doOpt=li=>{const o=li&&curOpts[+li.dataset.i];if(!o)return;if(o.t==='play'){snd('combo');snap();recMove('play',o.c);log.push({c:o.c.cards,p:o.c.p});o.c.cards.forEach(k=>st[k]=3);pts+=o.c.p}else if(o.t==='disc'){ask(o.k,()=>{snap();recMove('disc',o.k);st[o.k]=2;render()});return}render()};
+$('opts').addEventListener('click',e=>doOpt(e.target.closest('li[data-i]')));
+$('opts').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();doOpt(e.target.closest('li[data-i]'))}});
+$('grid').addEventListener('contextmenu',e=>{const el0=e.target.closest('.c');if(!el0)return;e.preventDefault();if(mode==='train'){tToSlot(el0.dataset.k);return}const k=el0.dataset.k;snap();st[k]=st[k]===3?0:3;render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('warn').hidden){$('warnNo').click();return}
+  if(capK){e.preventDefault();if(e.key!=='Escape'&&!['Control','Shift','Alt','Meta','Tab'].includes(e.key)){const B=kb(),nk=normK(e.key),other=Object.keys(B).find(a=>a!==capK&&B[a]===nk);ui.keys={...B,[capK]:nk};if(other)ui.keys[other]=B[capK]}capK=null;render();return}
+  if(mode==='train'&&ui.tsub==='metin'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/input|textarea/i.test(e.target.tagName)){
+    const B=kb(),K=normK(e.key),a=Object.keys(B).find(x=>B[x]===K);
+    if(K==='Escape'&&selP>=0){selP=-1;render();return}
+    if(!a)return;e.preventDefault();
+    if(a[0]==='s'&&a.length===2){const i=+a[1]-1;selP=(pos[i]&&!slot.includes(pos[i])&&selP!==i)?i:-1;render();return}
+    const k=selP>=0?pos[selP]:null;
+    if(a==='slot'&&k)tToSlot(k);else if(a==='disc'&&k)tDiscard(k);else if(a==='draw')$('pile').click();else if(a==='hint')$('hintBtn').click();}
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/input|textarea/i.test(e.target.tagName)){e.preventDefault();if(!$('warn').hidden)$('warnNo').click();$('undo').click()}});
+const switchMode=m=>{if(m===mode)return;slots[mode]=cur();mode=m;if(slots[m])applySlot(slots[m]);else fresh();prevSt=null;lastPts=null;render()};
+$('mReal').addEventListener('click',()=>switchMode('real'));
+$('mTrain').addEventListener('click',()=>switchMode('train'));
+$('mAdv').addEventListener('click',()=>{ui.noadv=!ui.noadv;render()});
+$('mSubA').addEventListener('click',()=>{ui.tsub='grid';render()});
+$('mSubB').addEventListener('click',()=>{if(ui.tsub==='metin')return;ui.tsub='metin';const r=$('reset');if(log.length||ALL.some(k=>st[k]>=2)){say(t('Metin mód: pro poctivou hru začni Novou hrou.'))}render()});
+$('mCompact').addEventListener('click',()=>{ui.compact=!ui.compact;render()});
+$('bkCopy').addEventListener('click',async()=>{const txt=JSON.stringify(dump());try{await navigator.clipboard.writeText(txt);$('bkMsg').textContent=t('Záloha je ve schránce. Vlož ji třeba do poznámek nebo rovnou do desktopové aplikace.')}catch(e){$('bkArea').hidden=false;$('bkText').value=txt;$('bkText').select();$('bkMsg').textContent=t('Schránka je zablokovaná: záloha je označená v poli výše, zkopíruj ji Ctrl+C.')}});
+$('bkShow').addEventListener('click',()=>{$('bkArea').hidden=!$('bkArea').hidden;$('bkText').value='';$('bkMsg').textContent='';if(!$('bkArea').hidden)$('bkText').focus()});
+let armedB=false;
+$('bkLoad').addEventListener('click',e=>{let d;try{d=JSON.parse($('bkText').value.trim())}catch(x){$('bkMsg').textContent=t('Tohle nevypadá jako záloha z Okey pomocníka.');return}
+  if(!d||!(d.st||d.train||d.games)){$('bkMsg').textContent=t('V záloze nejsou žádná data pomocníka.');return}
+  if(!armedB){armedB=true;e.target.textContent=t('Přepsat současná data? Ťukni znovu');setTimeout(()=>{armedB=false;e.target.textContent=t('Načíst zálohu')},3500);return}
+  armedB=false;e.target.textContent=t('Načíst zálohu');restore(d);prevSt=null;lastPts=null;render();$('bkArea').hidden=true;$('bkMsg').textContent=t('Záloha načtena: {0} her ve statistikách.',(d.games||[]).length)});
+const KDEF={s1:'1',s2:'2',s3:'3',s4:'4',s5:'5',slot:' ',disc:'v',draw:'d',hint:'h'};
+const KNAME={s1:'Vybrat kartu 1',s2:'Vybrat kartu 2',s3:'Vybrat kartu 3',s4:'Vybrat kartu 4',s5:'Vybrat kartu 5',slot:'Do slotu',disc:'Vyhodit',draw:'Dobrat kartu',hint:'Nápověda'};
+const kb=()=>({...KDEF,...(ui.keys||{})});
+const normK=k=>k.length===1?k.toLowerCase():k;
+const kn=k=>k===' '?t('Mezerník'):k.length===1?k.toUpperCase():k.replace('Arrow',t('Šipka')+' ');
+let capK=null;
+$('kbList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;capK=capK===b.dataset.a?null:b.dataset.a;render()});
+$('kbReset').addEventListener('click',()=>{ui.keys={};capK=null;render()});
+$('keysEdit').addEventListener('click',()=>{const d=$('keysBox');d.open=true;d.scrollIntoView?.({behavior:'smooth',block:'center'})});
+let AC=null;
+function snd(t){if(!ui.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const now=AC.currentTime;
+  const tone=(f,d,type='sine',at=0,vol=.12,f2)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,now+at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,now+at+d);g.gain.setValueAtTime(vol,now+at);g.gain.exponentialRampToValueAtTime(.001,now+at+d);o.connect(g).connect(AC.destination);o.start(now+at);o.stop(now+at+d+.02)};
+  if(t==='draw')tone(520,.07,'triangle',0,.1,780);
+  else if(t==='slot')tone(880,.05,'sine',0,.08);
+  else if(t==='disc')tone(300,.12,'triangle',0,.1,180);
+  else if(t==='combo'){tone(523,.12,'triangle',0);tone(659,.12,'triangle',.08);tone(784,.22,'triangle',.16)}
+  else if(t==='bad')tone(180,.28,'sawtooth',0,.07,110);
+  else if(t==='end'){tone(523,.15,'triangle',0);tone(784,.15,'triangle',.12);tone(1046,.35,'triangle',.24)}}catch(e){}}
+$('mSound').addEventListener('click',()=>{ui.sound=!ui.sound;render();snd('slot')});
+// intro
+const STEPS=[
+ ['Jak se hraje Okey',`<p>Balíček má 24 karet: čísla 1–8 v modré, červené a žluté. Na stole máš nanejvýš 5 karet a skládáš z nich trojice:</p><ul><li>Stejné číslo ve 3 barvách = (číslo + 1) × 10 b.</li><li>Postupka v jedné barvě = (první číslo + 4) × 10 b.</li><li>Postupka v různých barvách = první číslo × 10 b.</li></ul><div class="demo"><span class="c r hand">6</span><span class="c r hand">7</span><span class="c r hand">8</span></div><p>Červená 6-7-8 = 100 b. Za 300 b. je stříbrná truhla, za 400 b. zlatá.</p>`],
+ ['Režimy',`<ul><li><b>Pomocník:</b> naklikáváš karty ze skutečné hry v Metinu a pomocník ti radí, co zahrát a co vyhodit.</li><li><b>Trénink, S přehledem:</b> náhodný balíček, vidíš všech 24 karet a můžeš si nechat radit.</li><li><b>Trénink, Metin mód:</b> jako ve hře, všechno si pamatuješ sám. Na konci dostaneš rozbor chyb a porovnání s rádcem.</li><li><b>Denní výzva:</b> každý den jeden stejný balíček, honíš svůj rekord.</li></ul>`],
+ ['Ovládání',`<ul><li><b>Pomocník:</b> ťukni na kartu 1× = na stole, 2× = vyhozená, 3× = použitá. Pravé tlačítko = rovnou použitá.</li><li><b>Trénink:</b> pravé tlačítko = do slotu na kombinaci, levé = vyhodit, ťuknutí na balíček = dobrat kartu.</li><li><b>Klávesnice v Metin módu:</b> 1–5 vyber kartu, mezerník do slotu, V vyhodit, D dobrat, H nápověda. Zkratky si můžeš přenastavit dole v panelu Klávesové zkratky.</li><li><b>Ctrl+Z</b> vrátí jakýkoli krok.</li></ul><p>Tenhle návod najdeš kdykoli pod tlačítkem Návod nahoře.</p>`]];
+let inI=0;
+const showIntro=i=>{inI=i;$('inStep').textContent=t('Krok {0} ze {1}',i+1,STEPS.length);$('inT').textContent=t(STEPS[i][0]);$('inBody').innerHTML=t(STEPS[i][1]);$('inPrev').style.display=i?'':'none';$('inNext').textContent=t(i===STEPS.length-1?'Začít':'Další');$('intro').hidden=false;$('inNext').focus()};
+const closeIntro=()=>{$('intro').hidden=true;ui.seenIntro=true;save()};
+$('inNext').addEventListener('click',()=>inI<STEPS.length-1?showIntro(inI+1):closeIntro());
+$('inPrev').addEventListener('click',()=>inI>0&&showIntro(inI-1));
+$('intro').addEventListener('click',e=>{if(e.target.id==='intro')closeIntro()});
+$('mIntro').addEventListener('click',()=>{document.querySelector('.menu').open=false;showIntro(0)});
+document.addEventListener('click',e=>{const m=document.querySelector('.menu');if(m.open&&!m.contains(e.target))m.open=false});
+$('games').addEventListener('click',e=>{const li=e.target.closest('li[data-gi]');if(!li)return;const gi=+li.dataset.gi,g=games[gi];if(!g)return;
+  if(e.target.closest('.ge')){li.style.display='block';li.innerHTML=`<div style="margin-bottom:6px">${t('Hra {0}',g.d)}</div><div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px"><label>${t('Body')} <input id="geIn" type="number" inputmode="numeric" min="0" max="1000" step="10" value="${g.pts}" style="width:5.5em;min-height:40px;font-size:16px;border-radius:8px;border:0;padding:0 8px"></label><label>${t('Kombinací')} <input id="geN" type="number" inputmode="numeric" min="0" max="8" step="1" value="${g.n||0}" style="width:4em;min-height:40px;font-size:16px;border-radius:8px;border:0;padding:0 8px"></label></div><div class="btns"><button class="btn" data-gs>${t('Uložit')}</button><button class="btn ghost" data-gc>${t('Zrušit')}</button><button class="btn ghost" data-gd>${t('Smazat hru')}</button></div>`;$('geIn').focus();$('geIn').select();return}
+  if(e.target.closest('[data-gs]')){const v=Math.max(0,Math.min(1000,Math.round(+$('geIn').value||0)));g.pts=v;g.n=Math.max(0,Math.min(8,Math.round(+$('geN').value||0)));g.ed=1;render();return}
+  if(e.target.closest('[data-gc]')){render();return}
+  const del=e.target.closest('[data-gd]');if(del){if(!del.dataset.arm){del.dataset.arm=1;del.textContent=t('Opravdu smazat? Ťukni znovu');return}games.splice(gi,1);render()}});
+$('games').addEventListener('keydown',e=>{if((e.target.id==='geIn'||e.target.id==='geN')&&e.key==='Enter'){e.preventDefault();e.target.closest('li').querySelector('[data-gs]').click()}});
+let armedS=false;
+$('statReset').addEventListener('click',e=>{const T=mode==='train';if(!armedS){armedS=true;e.target.textContent=t(T?'Opravdu smazat tréninkové statistiky? Ťukni znovu':'Opravdu smazat herní statistiky? Ťukni znovu');setTimeout(()=>{armedS=false;e.target.textContent=t('Vymazat statistiky')},3500);return}
+  armedS=false;e.target.textContent=t('Vymazat statistiky');games=games.filter(g=>!!g.t!==T);render()});
+let armed=false;
+function recordGame(){if(mode==='train'&&daily){ui.daily=ui.daily||{};ui.daily[daily]=Math.max(ui.daily[daily]||0,pts)}
+  if(pts||log.length){games.unshift({dy:daily||undefined,adv:mode==='train'&&deck0?advOf():undefined,d:new Date().toLocaleString(LOC[lang]||'cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),pts,n:log.length,ps:log.map(e=>e.p),t:mode==='train',h:mode==='train'?hints:0,...(mode==='train'&&moves.length?(A=>({err:A.bad.length,lost:A.lost,cat:{e:A.early.length,l:A.late.length,w:A.wrong.length,x:A.waste.length},mist:A.bad.slice().sort((a,b)=>b.loss-a.loss).slice(0,10).map(m=>({n:m.n,me:m.me,best:m.best,loss:+m.loss.toFixed(1)}))}))(analyze()):{})});games=games.slice(0,500)}}
+const advOf=()=>{if((advScore==null||!advTrace)&&deck0){const r=mcGame(deck0,60);advScore=r.P;advTrace=r.tr}return advScore};
+$('reset').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent=t('Opravdu? Ťukni znovu');setTimeout(()=>{armed=false;e.target.textContent=t('Nová hra')},3000);return}armed=false;e.target.textContent=t('Nová hra');recordGame();fresh();prevSt=null;render()});
+$('avOpen').addEventListener('click',()=>{if(!deck0)return;advOf();AV.F=advFrames(advTrace,advScore);AV.i=0;$('avBox').hidden=false;avShow();$('avBox').scrollIntoView?.({behavior:'smooth',block:'nearest'})});
+$('avPrev').addEventListener('click',()=>{avStop();if(AV.i>0){AV.i--;avShow()}});
+$('avNext').addEventListener('click',()=>{avStop();if(AV.i<AV.F.length-1){AV.i++;avShow()}});
+$('avClose').addEventListener('click',()=>{avStop();$('avBox').hidden=true});
+$('avPlay').addEventListener('click',()=>{if(AV.t){avStop();return}if(AV.i>=AV.F.length-1)AV.i=0;avShow();$('avPlay').textContent='Pauza';AV.t=setInterval(()=>{if(AV.i>=AV.F.length-1){avStop();return}AV.i++;avShow()},1400)});
+$('again').addEventListener('click',()=>{const o=deck0,dy=daily;recordGame();fresh(o,dy);prevSt=null;render();say(t('Stejný balíček znovu. Zkus to zahrát líp!'))});
+$('daily').addEventListener('click',()=>{const td=today();recordGame();fresh(dailyOrder(td),td);prevSt=null;render();say(t('Denní výzva: všichni dnes hrají stejný balíček.')+(ui.daily&&ui.daily[td]?' '+t('Tvůj dnešní rekord: {0} b.',ui.daily[td]):''))});
+document.querySelectorAll('details[data-d]').forEach(d=>{try{if(localStorage.getItem('okeyD_'+d.dataset.d)==='1')d.open=true}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('okeyD_'+d.dataset.d,d.open?'1':'0')}catch(e){}})});
+let start=d=>{if(!(d&&(d.st||d.train)&&restore(d))&&!load())fresh();render()};
+let instP=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instP=e;$('mInstall').hidden=false});
+window.addEventListener('appinstalled',()=>{instP=null;$('mInstall').hidden=true});
+$('mInstall').addEventListener('click',async()=>{if(!instP)return;document.querySelector('.menu').open=false;instP.prompt();try{await instP.userChoice}catch(e){}instP=null;$('mInstall').hidden=true});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude\.ai|claudeusercontent|anthropic/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ---- movable panels
+const LAYDEF={T:['table'],L:[],R:[],B:['play','advice','chest','value','left','stats','log','games','keys','backup']};
+const CONT={T:'colT',L:'colL',R:'colR',B:'colB'};
+document.querySelectorAll('[data-panel]').forEach(el=>{const w=document.createElement('section');w.className='pw';w.dataset.p=el.dataset.panel;
+  w.innerHTML=`<div class="ptools"><span class="grip" draggable="true" data-tt="Přetáhnout" title="Přetáhnout">⠿</span><button data-mv="up" title="Nahoru" aria-label="Nahoru">↑</button><button data-mv="down" title="Dolů" aria-label="Dolů">↓</button><button data-mv="col" title="Do jiného sloupce" aria-label="Do jiného sloupce">⇄</button></div>`;
+  el.parentNode.insertBefore(w,el);w.appendChild(el)});
+function readLayout(){const o={};for(const c in CONT)o[c]=[...document.getElementById(CONT[c]).children].filter(x=>x.classList.contains('pw')).map(x=>x.dataset.p);return o}
+function applyLayout(L){const all=new Set(Object.values(LAYDEF).flat());const seen=new Set();
+  for(const c of ['T','L','R','B'])for(const p of ((L&&L[c])||[])){const w=document.querySelector(`.pw[data-p="${p}"]`);if(w&&all.has(p)&&!seen.has(p)){document.getElementById(CONT[c]).appendChild(w);seen.add(p)}}
+  for(const c of ['T','L','R','B'])for(const p of LAYDEF[c])if(!seen.has(p)){const w=document.querySelector(`.pw[data-p="${p}"]`);if(w)document.getElementById(CONT[c]).appendChild(w)}}
+const saveLayout=()=>{ui.layout2=readLayout();save()};
+document.addEventListener('click',e=>{const b=e.target.closest('.ptools [data-mv]');if(!b)return;e.preventDefault();const w=b.closest('.pw'),par=w.parentNode,mv=b.dataset.mv;
+  if(mv==='up'&&w.previousElementSibling)par.insertBefore(w,w.previousElementSibling);
+  else if(mv==='down'&&w.nextElementSibling)par.insertBefore(w.nextElementSibling,w);
+  else if(mv==='col'){const order=['colT','colL','colR','colB'],nx=order[(order.indexOf(par.id)+1)%3];document.getElementById(nx).appendChild(w);w.scrollIntoView?.({block:'nearest',behavior:'smooth'})}
+  saveLayout()});
+let dragW=null;
+document.addEventListener('dragstart',e=>{const g=e.target.closest&&e.target.closest('.grip');if(!g||!document.body.classList.contains('editl'))return;dragW=g.closest('.pw');dragW.classList.add('dragging');try{e.dataTransfer.setData('text/plain',dragW.dataset.p);e.dataTransfer.setDragImage(dragW,20,20)}catch(x){}});
+const clearDrop=()=>document.querySelectorAll('.drop-before,.drop-after').forEach(x=>x.classList.remove('drop-before','drop-after'));
+document.addEventListener('dragover',e=>{if(!dragW)return;const c=e.target.closest&&e.target.closest('#colT,#colL,#colR,#colB');if(!c)return;e.preventDefault();clearDrop();const w=e.target.closest('.pw');if(w&&w!==dragW){const r=w.getBoundingClientRect();w.classList.add(e.clientY<r.top+r.height/2?'drop-before':'drop-after')}});
+document.addEventListener('drop',e=>{if(!dragW)return;const c=e.target.closest&&e.target.closest('#colT,#colL,#colR,#colB');if(!c)return;e.preventDefault();const w=e.target.closest('.pw');
+  if(w&&w!==dragW){const r=w.getBoundingClientRect();c.insertBefore(dragW,e.clientY<r.top+r.height/2?w:w.nextSibling)}else if(!w)c.appendChild(dragW);clearDrop();saveLayout()});
+document.addEventListener('dragend',()=>{if(dragW)dragW.classList.remove('dragging');dragW=null;clearDrop()});
+const setEdit=on=>{document.body.classList.toggle('editl',on);$('editbar').hidden=!on;$('mLayout').setAttribute('aria-pressed',on)};
+$('mLayout').addEventListener('click',()=>{document.querySelector('.menu').open=false;setEdit(!document.body.classList.contains('editl'))});
+$('layDone').addEventListener('click',()=>setEdit(false));
+$('layReset').addEventListener('click',()=>{ui.layout2=null;applyLayout(LAYDEF);saveLayout()});
+$('optsMore').addEventListener('click',()=>{ui.allOpts=!ui.allOpts;render()});
+$('pathMore').addEventListener('click',()=>{ui.paths=!ui.paths;render()});
+collectStatic();
+$('langSel').innerHTML=LANGS.map(l=>`<option value="${l}">${LNAME[l]}</option>`).join('');
+$('langSel').addEventListener('change',e=>{lang=e.target.value;ui.lang=lang;applyStatic();prevSt=null;render();if(!$('intro').hidden)showIntro(inI)});
+const start0=start;start=d=>{start0(d);applyLayout(ui.layout2||LAYDEF);ui.lang=lang;$('langSel').value=lang;applyStatic();render();if(!ui.seenIntro)showIntro(0)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
