@@ -2,7 +2,7 @@
 
 A free helper, trainer and advisor for the **Okey card mini-game** in Metin2.
 
-**▶ Open the app:** https://azyreus.github.io/metin2-okey-helper/
+**▶ Open the app:** https://azyreus.github.io/Metin2-okey-helper/
 
 ![Okey Helper](icons/icon-192.png)
 
