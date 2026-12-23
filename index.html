@@ -589,7 +589,7 @@ const TRD={
 "Neoficiální fanouškovský nástroj, není spojen s Gameforge.":["Unofficial fan tool, not affiliated with Gameforge.","Inoffizielles Fan-Tool, nicht mit Gameforge verbunden.","Nieoficjalne narzędzie fanowskie, niezwiązane z Gameforge.","Resmi olmayan hayran aracı, Gameforge ile bağlantılı değildir."]
 };
 
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.2.1';
 const LANGS=['cs','en','de','pl','tr'],LNAME={cs:'Čeština',en:'English',de:'Deutsch',pl:'Polski',tr:'Türkçe'},LOC={cs:'cs-CZ',en:'en-GB',de:'de-DE',pl:'pl-PL',tr:'tr-TR'};
 let lang=(()=>{try{const q=new URLSearchParams(location.search).get('lang');if(q&&LANGS.includes(q))return q}catch(e){}try{const d=JSON.parse(localStorage.getItem('okey1'));if(d&&d.ui&&LANGS.includes(d.ui.lang))return d.ui.lang}catch(e){}const n=(navigator.language||'cs').slice(0,2).toLowerCase();return n==='sk'?'cs':LANGS.includes(n)?n:'en'})();
 function t(k,...a){let r=k;if(lang!=='cs'){const v=TRD[k];if(v)r=v[LANGS.indexOf(lang)-1]}return String(r).replace(/\{(\d)\}/g,(m,i)=>a[+i])}
@@ -608,7 +608,7 @@ function shuffle(a,rnd=Math.random){for(let i=a.length-1;i>0;i--){const j=rnd()*
 function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let q=Math.imul(a^a>>>15,1|a);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296}}
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 const dailyOrder=dstr=>shuffle(ALL.slice(),seeded('okey-'+dstr));
-function fresh(order,dy){st={};deck0=null;daily=dy||null;advScore=null;advTrace=null;ALL.forEach(k=>st[k]=0);pts=0;hist=[];log=[];slot=[];hints=0;moves=[];badTries=0;hintShow=null;pos=[null,null,null,null,null];deck=mode==='train'?(order?order.slice():shuffle(ALL.slice())):[];deck0=mode==='train'?deck.slice():null;if(mode==='train')for(let i=0;i<5;i++)drawOne()}
+function fresh(order,dy){try{closeWarn()}catch(e){}st={};deck0=null;daily=dy||null;advScore=null;advTrace=null;ALL.forEach(k=>st[k]=0);pts=0;hist=[];log=[];slot=[];hints=0;moves=[];badTries=0;hintShow=null;pos=[null,null,null,null,null];deck=mode==='train'?(order?order.slice():shuffle(ALL.slice())):[];deck0=mode==='train'?deck.slice():null;if(mode==='train')for(let i=0;i<5;i++)drawOne()}
 function drawOne(){const i=pos.findIndex(x=>!x);if(i<0||!deck.length||ALL.filter(k=>st[k]===1).length>=5)return false;let k;do{k=deck.pop()}while(k&&st[k]!==0);if(!k)return false;st[k]=1;pos[i]=k;return true}
 function fixPos(){pos=pos.map(k=>k&&st[k]===1?k:null);for(const k of ALL)if(st[k]===1&&!pos.includes(k)){const i=pos.findIndex(x=>!x);if(i>=0)pos[i]=k}}
 // all combos
@@ -729,6 +729,7 @@ function buildReview(){if(!moves.length)return '';const {M,bad,early,late,wrong,
 const KH=10; // look-ahead tested by simulation: 10 draws scored best
 function bestHand(){const h=ALL.filter(k=>st[k]===1);return COMBOS.find(c=>c.cards.every(k=>h.includes(k)))}
 function render(){
+  try{if(pendK&&(st[pendK]!==1||!document.getElementById('warn').hidden&&false))closeWarn()}catch(e){}
   if(mode==='train')fixPos();
   const T=mode==='train';document.body.classList.toggle('train',T);document.body.classList.toggle('compact',!!ui.compact);const B=T&&ui.tsub==='metin';document.body.classList.toggle('tm',B);document.body.classList.toggle('noadv',T&&(B||!!ui.noadv));slot=slot.filter(k=>st[k]===1);
   $('mReal').setAttribute('aria-pressed',!T);$('mTrain').setAttribute('aria-pressed',T);$('mAdv').hidden=!T||B;$('mSubA').hidden=$('mSubB').hidden=!T;$('mSubA').setAttribute('aria-pressed',T&&!B);$('mSubB').setAttribute('aria-pressed',B);$('mAdv').setAttribute('aria-pressed',!!ui.noadv);$('mCompact').setAttribute('aria-pressed',!!ui.compact);$('mSound').setAttribute('aria-pressed',!!ui.sound);
@@ -804,7 +805,9 @@ function render(){
   {const G=games.filter(g=>!!g.t===(mode==='train')),N=G.length;if(!N){$('stats').innerHTML='<p class="empty">'+t('Po první dohrané hře (tlačítko Nová hra) se tu objeví tvoje statistiky.')+'</p>'}else{
     const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0,P=G.map(g=>g.pts),gold=P.filter(x=>x>=400).length,silv=P.filter(x=>x>=300&&x<400).length,br=N-gold-silv;
     const allC=G.flatMap(g=>g.ps||[]),bestC=allC.length?Math.max(...allC):0,l10=avg(P.slice(0,10));
-    const bar=(nm,c,v)=>`<div><span>${nm}</span><i style="--c:${c};width:${v/N*100}%"></i><span>${Math.round(v/N*100)} %</span></div>`;
+    const cnt=[gold,silv,br],raw=cnt.map(v=>v/N*1000),ten=raw.map(Math.floor);let left=1000-ten.reduce((a,b)=>a+b,0);raw.map((r,i)=>[r-ten[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([_,i])=>{if(left>0){ten[i]++;left--}});
+    const fmt1=x=>{const s=(x/10).toFixed(1);return lang==='en'?s:s.replace('.',',')};let bi=0;
+    const bar=(nm,c,v)=>{const tt=ten[bi++];return `<div><span>${nm}</span><i style="--c:${c};width:${tt/10}%"></i><span>${fmt1(tt)} %</span></div>`};
     $('stats').innerHTML=`<p class="tip" style="margin:0">${t(mode==='train'?'Trénink':'Hry v Metinu')}</p><div class="tiles"><div><b>${N}</b><small>${t('odehraných her')}</small></div><div><b>${Math.max(...P)}</b><small>${t('nejlepší výsledek')}</small></div><div><b>${avg(P)}</b><small>${t('průměr všech her')}</small></div><div><b>${l10}</b><small>${t('průměr posledních {0}',Math.min(10,N))}${N>10?' ('+t(l10>=avg(P)?'▲ lepší než celkový':'▼ horší než celkový')+')':''}</small></div><div><b>${(G.reduce((a,g)=>a+(g.n||0),0)/N).toFixed(1)}</b><small>${t('kombinací za hru')}</small></div><div><b>${bestC||'–'}</b><small>${t('nejvyšší kombinace')}</small></div></div>
     <div class="dist">${bar(t('Zlatá'),'#ffd84a',gold)}${bar(t('Stříbrná'),'#cfd8dc',silv)}${bar(t('Bronzová'),'#c98a4b',br)}</div>${errBlock(G)}`}}
   clearTimeout(simT);
@@ -819,11 +822,12 @@ function render(){
     oddsT=setTimeout(step,200)},40)}
   save();window.claude?.hot?.snapshot?.(()=>dump());
 }
-let pend=null;
+let pend=null,pendK=null;
+function closeWarn(){const w=document.getElementById('warn');if(w)w.hidden=true;pend=null;pendK=null}
 const snap=()=>{hintShow=null;selP=-1;hist.push({st:{...st},pts,ln:log.length,deck:deck.slice(),slot:slot.slice(),pos:pos.slice(),mv:moves.length});if(hist.length>200)hist.shift()};
-const ask=(k,go)=>{const lost=wouldLose(k);if(!lost.length){go();return}pend=go;$('warnTxt').innerHTML=t(lost.length>1?'Pozor: když vyhodíš {0}, už nedosáhneš na stříbrnou ani na zlatou truhlu.':'Pozor: když vyhodíš {0}, už nedosáhneš na {1} truhlu.',lbl(k),lost[0]);$('warn').hidden=false;$('warnNo').focus()};
-$('warnYes').addEventListener('click',()=>{$('warn').hidden=true;const g=pend;pend=null;g&&g()});
-$('warnNo').addEventListener('click',()=>{$('warn').hidden=true;pend=null});
+const ask=(k,go)=>{const lost=wouldLose(k);if(!lost.length){go();return}pend=go;pendK=k;$('warnTxt').innerHTML=t(lost.length>1?'Pozor: když vyhodíš {0}, už nedosáhneš na stříbrnou ani na zlatou truhlu.':'Pozor: když vyhodíš {0}, už nedosáhneš na {1} truhlu.',lbl(k),lost[0]);$('warn').hidden=false;$('warnNo').focus()};
+$('warnYes').addEventListener('click',()=>{const g=pend;closeWarn();g&&g()});
+$('warnNo').addEventListener('click',()=>closeWarn());
 const advOn=()=>mode==='train'&&ui.tsub!=='metin'&&!ui.noadv;
 const say=(t)=>{const el=$('slotTip');el.innerHTML=t;el.dataset.keep=1};
 const tDiscard=k=>{if(st[k]!==1)return;const go=()=>{snd('disc');snap();recMove('disc',k);slot=slot.filter(x=>x!==k);st[k]=2;render()};advOn()?ask(k,go):go()};
@@ -844,7 +848,7 @@ $('grid').addEventListener('click',e=>{const el0=e.target.closest('.c');if(!el0)
   const nx=(st[k]===0&&ALL.filter(x=>st[x]===1).length>=5)?2:(st[k]+1)%4;
   if(nx===2)ask(k,()=>{snap();st[k]=2;render()});else{snap();st[k]=nx;render()}});
 $('play').addEventListener('click',()=>{const b=bestHand();if(!b)return;snd('combo');snap();recMove('play',b);log.push({c:b.cards,p:b.p});b.cards.forEach(k=>st[k]=3);pts+=b.p;render()});
-$('undo').addEventListener('click',()=>{const h=hist.pop();if(h){st=h.st;pts=h.pts;if(h.deck)deck=h.deck;slot=h.slot||[];if(h.pos)pos=h.pos;if('mv' in h)moves.length=Math.min(moves.length,h.mv);if('ln' in h)log.length=Math.min(log.length,h.ln);else if(h.play!==0)log.pop()}render()});
+$('undo').addEventListener('click',()=>{closeWarn();const h=hist.pop();if(h){st=h.st;pts=h.pts;if(h.deck)deck=h.deck;slot=h.slot||[];if(h.pos)pos=h.pos;if('mv' in h)moves.length=Math.min(moves.length,h.mv);if('ln' in h)log.length=Math.min(log.length,h.ln);else if(h.play!==0)log.pop()}render()});
 const doOpt=li=>{const o=li&&curOpts[+li.dataset.i];if(!o)return;if(o.t==='play'){snd('combo');snap();recMove('play',o.c);log.push({c:o.c.cards,p:o.c.p});o.c.cards.forEach(k=>st[k]=3);pts+=o.c.p}else if(o.t==='disc'){ask(o.k,()=>{snap();recMove('disc',o.k);st[o.k]=2;render()});return}render()};
 $('opts').addEventListener('click',e=>doOpt(e.target.closest('li[data-i]')));
 $('opts').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();doOpt(e.target.closest('li[data-i]'))}});
@@ -859,7 +863,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('warn').hidden){
     const k=selP>=0?pos[selP]:null;
     if(a==='slot'&&k)tToSlot(k);else if(a==='disc'&&k)tDiscard(k);else if(a==='draw')$('pile').click();else if(a==='hint')$('hintBtn').click();}
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/input|textarea/i.test(e.target.tagName)){e.preventDefault();if(!$('warn').hidden)$('warnNo').click();$('undo').click()}});
-const switchMode=m=>{if(m===mode)return;slots[mode]=cur();mode=m;if(slots[m])applySlot(slots[m]);else fresh();prevSt=null;lastPts=null;render()};
+const switchMode=m=>{if(m===mode)return;closeWarn();slots[mode]=cur();mode=m;if(slots[m])applySlot(slots[m]);else fresh();prevSt=null;lastPts=null;render()};
 $('mReal').addEventListener('click',()=>switchMode('real'));
 $('mTrain').addEventListener('click',()=>switchMode('train'));
 $('mAdv').addEventListener('click',()=>{ui.noadv=!ui.noadv;render()});

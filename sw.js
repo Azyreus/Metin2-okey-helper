@@ -1,6 +1,6 @@
 // Okey pomocník – service worker: offline start + automatic updates.
 // Bump CACHE when icons or the manifest change; index.html updates on its own (network first).
-const CACHE = 'okey-1.2.0';
+const CACHE = 'okey-1.2.1';
 const CORE = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-32.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
 
