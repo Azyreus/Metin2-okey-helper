@@ -575,6 +575,7 @@ const TRD={
 "chybí {0} b.":["{0} pts missing","es fehlen {0} P.","brakuje {0} pkt","{0} p. eksik"],
 "Skrýt cesty":["Hide paths","Wege ausblenden","Ukryj drogi","Yolları gizle"],
 "Ukázat nejsnazší cesty":["Show easiest paths","Einfachste Wege zeigen","Pokaż najłatwiejsze drogi","En kolay yolları göster"],
+"Rozdíl je jen {0} b., takže zahrát kombinaci hned je skoro stejně dobrá volba.":["The difference is only {0} pts, so playing the combination now is almost as good.","Der Unterschied beträgt nur {0} P., die Kombination jetzt zu spielen ist also fast genauso gut.","Różnica to tylko {0} pkt, więc zagranie kombinacji teraz jest prawie tak samo dobre.","Fark sadece {0} p., yani kombinasyonu şimdi oynamak da neredeyse aynı derecede iyi."],
 "Hotovo":["Done","Fertig","Gotowe","Bitti"],
 "Šance na truhlu":["Chest chances","Truhen-Chancen","Szanse na skrzynię","Sandık şansı"],
 "Zobrazit všechny tahy ({0})":["Show all moves ({0})","Alle Züge zeigen ({0})","Pokaż wszystkie ruchy ({0})","Tüm hamleleri göster ({0})"],
@@ -589,7 +590,7 @@ const TRD={
 "Neoficiální fanouškovský nástroj, není spojen s Gameforge.":["Unofficial fan tool, not affiliated with Gameforge.","Inoffizielles Fan-Tool, nicht mit Gameforge verbunden.","Nieoficjalne narzędzie fanowskie, niezwiązane z Gameforge.","Resmi olmayan hayran aracı, Gameforge ile bağlantılı değildir."]
 };
 
-const APP_VERSION='1.2.1';
+const APP_VERSION='1.2.2';
 const LANGS=['cs','en','de','pl','tr'],LNAME={cs:'Čeština',en:'English',de:'Deutsch',pl:'Polski',tr:'Türkçe'},LOC={cs:'cs-CZ',en:'en-GB',de:'de-DE',pl:'pl-PL',tr:'tr-TR'};
 let lang=(()=>{try{const q=new URLSearchParams(location.search).get('lang');if(q&&LANGS.includes(q))return q}catch(e){}try{const d=JSON.parse(localStorage.getItem('okey1'));if(d&&d.ui&&LANGS.includes(d.ui.lang))return d.ui.lang}catch(e){}const n=(navigator.language||'cs').slice(0,2).toLowerCase();return n==='sk'?'cs':LANGS.includes(n)?n:'en'})();
 function t(k,...a){let r=k;if(lang!=='cs'){const v=TRD[k];if(v)r=v[LANGS.indexOf(lang)-1]}return String(r).replace(/\{(\d)\}/g,(m,i)=>a[+i])}
@@ -778,14 +779,14 @@ function render(){
   const drawAdv=()=>{if(over){const ch=t(pts>=400?'zlatá truhla':pts>=300?'stříbrná truhla':'bronzová truhla');$('advice').innerHTML=t('Konec hry. Balíček je prázdný a na stole už nic nejde zahrát.<br>Výsledek: <span class="p">{0} b.</span> ({1}). Ve hře klikni na Konec a tady na Nová hra, ať se výsledek uloží.',pts,ch);$('opts').innerHTML='';$('disc').innerHTML=''}
   else if(!hand.length){$('advice').textContent=t('Vyber karty na stole.');$('opts').innerHTML=''}
   else{const top=opts[0],bp=opts.find(o=>o.t==='play');
-    let warn='';if(top&&top.t!=='play'&&bp)warn=`<br><span class="need" style="font-size:14px">${t('Hotová kombinace {0} dá jen {1} b.',cs(bp.c),bp.c.p)} ${top.m!=null&&bp.m!=null?t('Čekáním skončíš průměrně na {0} b., se zahráním na {1} b.',Math.round(top.m),Math.round(bp.m)):t('Čekáním máš očekávaně {0} b.',top.v.toFixed(1))} ${t('Proto ji zatím nehraj.')}</span>`;
+    let warn='';if(top&&top.t!=='play'&&bp)warn=`<br><span class="need" style="font-size:14px">${t('Hotová kombinace {0} dá jen {1} b.',cs(bp.c),bp.c.p)} ${top.m!=null&&bp.m!=null?t('Čekáním skončíš průměrně na {0} b., se zahráním na {1} b.',Math.round(top.m),Math.round(bp.m)):t('Čekáním máš očekávaně {0} b.',top.v.toFixed(1))} ${top.m!=null&&bp.m!=null&&top.m-bp.m<=3?t('Rozdíl je jen {0} b., takže zahrát kombinaci hned je skoro stejně dobrá volba.',Math.max(0,Math.round(top.m-bp.m))):t('Proto ji zatím nehraj.')}</span>`;
     $('advice').innerHTML=top?txt(top)+warn:t('Nic rozumného nejde.');
     const n=opts.length,stxt=o=>o.t==='play'?t('Zahraj {0} za {1} b.',cs(o.c),o.c.p):o.t==='wait'?t('Zatím nehraj, dober karty'):t('Vyhoď {0}',lbl(o.k)),showAll=ui.allOpts||n<=4,vis=i=>showAll||i<3||i===n-1;
     $('optsMore').hidden=n<=4;$('optsMore').textContent=ui.allOpts?t('Méně'):t('Zobrazit všechny tahy ({0})',n);
     $('opts').innerHTML=n>=1?opts.map((o,i)=>{if(!vis(i))return i===3?'<li class="need" style="justify-content:center;border:0">…</li>':'';const best=n>1&&i===0,worst=n>1&&i===n-1;return `<li ${o.t==='wait'?'':`data-i="${i}" role="button" tabindex="0" title="${t('Ťukni a označí se to v poli')}"`} style="cursor:${o.t==='wait'?'default':'pointer'};${best?'background:rgba(47,191,95,.25);':worst?'background:rgba(216,57,58,.25);':''}border-radius:8px;padding:6px 8px"><span><b style="display:inline-block;min-width:1.6em">${i+1}.</b>${best?'<b style="color:#7dffa8">'+t('Nejlepší:')+'</b> ':worst?'<b style="color:#ff9b9b">'+t('Nejhorší:')+'</b> ':''}${txt(o)}</span><span class="p">${o.m!=null?'≈'+Math.round(o.m)+' '+t('b.'):o.v.toFixed(1)}</span></li>`}).join(''):'';}};
   drawAdv();
   clearTimeout(mcT);const sig=JSON.stringify(st)+'|'+pts;mcSig=sig;
-  const refine=()=>{if(mcSig!==sig||opts.refined)return;opts.refined=1;const O=opts.map(o=>o.t==='play'?{t:'play',a:o.c.cards.map(k=>IDX[k]),p:o.c.p,ref:o}:o.t==='disc'?{t:'disc',i:IDX[o.k],ref:o}:{t:'wait',ref:o});const SA=toArr(st);mcEvalAll(SA,pts,O,120,SA.join('')+'|'+pts);O.forEach(x=>x.ref.m=x.m);const sk=o=>o.m+(o.t==='play'?3:0);opts.sort((a,b)=>sk(b)-sk(a));curOpts=opts;curTop=opts[0]?{o:opts[0],html:txt(opts[0])}:null;drawAdv()};
+  const refine=()=>{if(mcSig!==sig||opts.refined)return;opts.refined=1;const O=opts.map(o=>o.t==='play'?{t:'play',a:o.c.cards.map(k=>IDX[k]),p:o.c.p,ref:o}:o.t==='disc'?{t:'disc',i:IDX[o.k],ref:o}:{t:'wait',ref:o});const SA=toArr(st);mcEvalAll(SA,pts,O,120,SA.join('')+'|'+pts);O.forEach(x=>x.ref.m=x.m);opts.sort((a,b)=>b.m-a.m);curOpts=opts;curTop=opts[0]?{o:opts[0],html:txt(opts[0])}:null;drawAdv()};
   mcNow=(!over&&opts.length>1)?refine:null;if(mcNow)mcT=setTimeout(refine,60);
   {const {res,maxP}=planFor(st,pts,D);
    const card=x=>st[x]===1?lbl(x):`<span style="opacity:.55;text-decoration:underline dashed">${lbl(x)}</span>`;
